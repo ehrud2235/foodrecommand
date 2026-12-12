@@ -4,7 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>오늘 뭐 먹지</title>
-<meta name="claude:search" content="끼니마다 뭘 먹을지 골라 주는 개인용 음식 추천기. 기분, 날씨, 기온, 시간대, 요일, 계절, 배고픈 정도, 예산, 같이 먹는 사람, 컨디션, 최근에 먹은 것까지 점수로 계산해 메뉴 하나와 대안을 고르고, 근거를 막대로 보여 준다. 고추장색 화면에 그릇 그림이 크게 나오며, Claude에게 같은 상황을 넘겨 한 번 더 추론시킬 수 있다. 메뉴 룰렛, 점심 메뉴 추천, what to eat picker.">
+<meta name="claude:search" content="끼니마다 뭘 먹을지 골라 주는 음식 추천기. 메뉴 160여 개를 기분, 날씨, 기온, 시간대, 요일, 계절, 배고픈 정도, 예산, 같이 먹는 사람, 컨디션, 최근에 먹은 것과 최근에 추천받은 것까지 점수로 계산해 하나와 서로 다른 대안을 고르고, 근거를 막대로 보여 준다. 고추장색 화면에 그릇 그림이 크게 나오며, 결과를 복사해 단톡이나 디스코드에 붙일 수 있고 Claude에게 한 번 더 추론시킬 수 있다. 메뉴 룰렛, 점심 메뉴 추천, what to eat picker.">
+<meta name="description" content="기분, 날씨, 컨디션, 최근에 먹은 것까지 계산해서 지금 먹을 메뉴를 골라 줘요.">
+<meta name="theme-color" content="#d63a1e">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="오늘 뭐 먹지">
+<meta property="og:title" content="오늘 뭐 먹지">
+<meta property="og:description" content="기분, 날씨, 컨디션, 최근에 먹은 것까지 계산해서 지금 먹을 메뉴를 골라 줘요.">
+<meta property="og:image" content="https://ehrud2235.github.io/foodrecommand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -80,6 +91,11 @@ legend{float:left;width:100%;padding:0;margin-bottom:10px;font-weight:700}
 .rng output{color:var(--ink);font-weight:700}
 input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}
 .note{font-size:13px;color:var(--mute);margin:4px 0 0}
+.note[hidden],.live[hidden]{display:none}
+.live{clear:both;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.live p{margin:0 0 8px;font-size:14px;font-weight:500}
+.live .chips{align-items:center}
+select.in{width:auto;min-height:44px;padding:0 12px;border-radius:999px;background:var(--chip)}
 
 /* claude */
 .ai{background:var(--card);border-block:1px solid var(--line)}
@@ -159,6 +175,7 @@ footer p{margin:4px 0}
         <button class="b1" id="eat" type="button">이거 먹을래</button>
         <button class="b2" id="next" type="button">다른 거</button>
         <button class="b3" id="nope" type="button">별로야</button>
+        <button class="b3" id="share" type="button">결과 복사</button>
       </div>
     </div>
     <div class="why">
@@ -253,7 +270,8 @@ footer p{margin:4px 0}
 </main>
 
 <footer class="wrap">
-  <p>날씨와 기온은 직접 골라 주세요. 이 페이지는 보안상 외부 날씨 서비스에 접속할 수 없어서, 기온은 이번 달 평균값으로 시작해요.</p>
+  <p id="footA">날씨와 기온은 직접 골라 주세요. 이 페이지는 보안상 외부 날씨 서비스에 접속할 수 없어서, 기온은 이번 달 평균값으로 시작해요.</p>
+  <p id="footS" hidden>날씨와 미세먼지는 Open-Meteo에서 실시간으로 가져와요. 기록과 취향은 이 브라우저에만 저장돼요.</p>
   <p>메뉴 가격대는 1인 기준 대략치예요.</p>
 </footer>
 
@@ -359,6 +377,83 @@ const RAW=`
 똠얌꿍|아시안|2|3|3|0|hot soup sea out|새우,레몬그라스|#e3632b
 나시고랭|아시안|2|3|1|0|hot rice out deliv solo|밥,새우,계란|#ca7230
 카레라이스|아시안|1|3|1|30|hot rice comfort winter out solo|카레,감자,당근|#d99b2b
+곰탕|한식|2|3|0|0|hot soup rice meat gentle comfort out solo winter|소고기,소뼈,대파|#efe6d6
+뼈해장국|한식|1|4|2|0|hot soup rice meat hangover out solo winter late|돼지등뼈,우거지,들깨|#b8502e
+선지해장국|한식|1|3|2|0|hot soup rice hangover out solo|선지,우거지,콩나물|#a8442a
+추어탕|한식|2|3|1|0|hot soup rice protein healthy gentle out solo|미꾸라지,우거지,산초|#8f6a3a
+청국장|한식|1|3|0|25|hot soup rice healthy comfort out solo winter|청국장,두부,김치|#9a7040
+동태찌개|한식|2|3|2|0|hot soup rice sea out share winter drink|동태,무,고춧가루|#cf4a2b
+알탕|한식|2|3|2|0|hot soup rice sea out solo drink|명란,곤이,무|#d65a33
+고추장찌개|한식|1|3|2|25|hot soup rice comfort solo winter|돼지고기,감자,고추장|#cc4a29
+차돌된장찌개|한식|2|3|0|0|hot soup rice meat comfort out solo|차돌박이,된장,두부|#a87a44
+만둣국|한식|1|3|0|20|hot soup comfort gentle out winter|만두,계란,육수|#efe6d2
+닭한마리|한식|2|4|0|0|hot soup meat share protein out winter|닭,감자,칼국수|#efe2c4
+들깨칼국수|한식|1|3|0|0|hot soup noodle gentle comfort out winter|밀가루,들깨,버섯|#d9cdb0
+김치찜|한식|2|4|1|50|hot meat rice comfort share deliv out|김치,돼지고기,두부|#c8502d
+찜닭|한식|2|4|1|0|hot meat rice share comfort sweet deliv out|닭,당면,간장,감자|#6a3a22
+오징어볶음|한식|1|3|3|20|hot sea rice out solo|오징어,고추장,양파|#c8402a
+고등어조림|한식|2|3|2|30|hot sea rice protein out comfort|고등어,무,고춧가루|#b9502e
+갈치조림|한식|3|3|2|0|hot sea rice protein out share special|갈치,무,고춧가루|#c4542f
+코다리찜|한식|2|3|2|0|hot sea rice share out|코다리,고추장,콩나물|#bf4a2b
+낙곱새|한식|2|4|3|0|hot sea meat rice share out drink|낙지,곱창,새우|#c23620
+육회비빔밥|한식|2|3|1|0|cold meat rice veg protein out solo|육회,밥,나물,계란|#d4553e
+꼬막비빔밥|한식|2|3|1|0|sea rice veg out solo winter|꼬막,밥,부추,고추장|#c7663a
+돌솥비빔밥|한식|1|3|1|0|hot rice veg healthy comfort out solo|밥,나물,계란,고추장|#d9902f
+쌈밥 정식|한식|2|3|0|0|hot meat rice veg healthy out share|쌈채소,돼지고기,된장|#6aa84a
+계란찜 정식|한식|1|2|0|15|hot rice gentle light quick morning solo|계란,밥,새우젓|#f2d06a
+떡갈비|한식|3|3|0|0|hot meat rice protein out special|소고기,돼지고기,간장|#7a4128
+LA갈비|한식|3|4|0|30|hot meat rice protein special share|소갈비,간장,배|#7d3f26
+오리 로스구이|한식|3|4|0|0|hot meat protein healthy share drink out special|오리고기,부추|#b26a4a
+장어구이|한식|4|4|0|0|hot sea protein special share out summer|장어,생강,양념|#7a4a28
+육회|한식|3|2|0|0|cold meat protein share drink out special|소고기,배,계란|#c9333a
+막국수|한식|1|2|1|0|cold noodle summer light healthy out|메밀,김가루,동치미|#b49a6a
+감자전|한식|1|2|0|25|hot share drink rainy|감자,부침가루|#e7c46a
+도토리묵무침|한식|1|1|1|10|cold veg light healthy drink share|도토리묵,상추,양념장|#7a5a3a
+쫄면|분식|1|2|3|0|cold noodle summer quick out deliv solo|쫄면,고추장,콩나물,계란|#d8532f
+라볶이|분식|1|3|3|15|hot noodle sweet comfort share deliv out late|떡,라면,고추장,계란|#dd4a2c
+모둠튀김|분식|1|3|0|0|hot fried share deliv out late drink|오징어,고구마,김말이|#dba24a
+군만두|분식|1|3|0|10|hot fried share quick out late drink|만두,간장|#d9a65b
+컵밥|분식|1|2|1|5|hot rice quick solo|밥,스팸,계란,김치|#d98b3b
+주먹밥|분식|1|1|0|10|rice quick light morning solo|밥,김,참치마요|#3a4535
+깐풍기|중식|3|4|2|0|hot meat fried sweet share drink deliv out|닭,튀김옷,고추|#c9542c
+깐쇼새우|중식|3|4|1|0|hot sea fried sweet share drink out special|새우,튀김옷,칠리소스|#e0562e
+꿔바로우|중식|2|4|0|0|hot meat fried sweet share drink out|돼지고기,감자전분,소스|#e8c46a
+잡채밥|중식|1|3|0|0|hot rice quick solo deliv out|당면,돼지고기,채소,밥|#8a5a34
+짬뽕밥|중식|1|4|3|0|hot soup rice sea hangover deliv out solo|해물,고춧가루,밥|#c9351f
+울면|중식|1|3|0|0|hot soup noodle sea gentle out solo|면,해물,계란|#e9dcb6
+훠궈|중식|3|4|3|0|hot soup meat share drink out winter|마라,소고기,채소|#a8261b
+딤섬|중식|3|2|0|0|hot sea light share out special|새우,만두피,돼지고기|#efe3c8
+고추잡채와 꽃빵|중식|2|3|1|0|hot meat share drink out|돼지고기,피망,꽃빵|#9a6a3a
+가츠동|일식|1|4|0|0|hot meat fried rice out solo|돼지고기,계란,밥|#d9a04a
+오야코동|일식|1|3|0|20|hot meat rice gentle quick out solo|닭고기,계란,양파,밥|#e6b75a
+가라아게|일식|2|4|0|0|hot meat fried share drink out deliv|닭고기,튀김옷,레몬|#c98a3b
+야키토리|일식|3|3|0|0|hot meat share drink late out|닭꼬치,대파,타레|#8a4a2a
+츠케멘|일식|2|4|1|0|hot noodle meat comfort out solo|면,진한육수,차슈|#9a6a3a
+모츠나베|일식|3|4|1|0|hot soup meat share drink out winter|대창,양배추,부추|#e1c79a
+스키야키|일식|3|3|0|0|hot meat soup share special out winter|소고기,두부,계란|#7a4a2a
+타코야끼|일식|1|2|0|0|hot sea share late out|문어,밀가루,가쓰오부시|#c9853b
+로제파스타|양식|2|4|1|20|hot noodle comfort sweet out deliv|면,크림,토마토|#e48a6a
+봉골레 파스타|양식|2|2|0|20|hot noodle sea light out|면,바지락,마늘|#e9d9a2
+감바스|양식|2|2|1|15|hot sea share drink special|새우,마늘,올리브오일,바게트|#e48a3a
+라자냐|양식|2|5|0|0|hot meat comfort out|파스타,미트소스,치즈|#d9622d
+함박스테이크|양식|2|4|0|30|hot meat rice comfort out solo|소고기,돼지고기,계란|#7d452a
+피쉬앤칩스|양식|2|4|0|0|hot sea fried drink out|대구,감자,튀김옷|#d9a54a
+클램차우더|양식|2|2|0|0|hot soup sea gentle comfort out winter|조개,감자,크림,빵|#efe2c2
+부리또|양식|2|4|1|0|hot meat rice quick solo deliv out|또띠아,밥,고기,콩|#d9a35a
+그릭요거트볼|건강식|2|1|0|5|cold sweet light healthy morning quick solo|그릭요거트,그래놀라,과일|#f4efe6
+오트밀|건강식|1|1|0|5|hot light healthy gentle morning quick solo|귀리,우유,바나나|#e8d8b0
+고구마와 계란|건강식|1|1|0|15|healthy protein light quick morning solo|고구마,계란|#d98a4a
+두부면 샐러드|건강식|2|1|0|10|cold noodle veg light healthy protein solo|두부면,채소,드레싱|#9ac06a
+연두부 덮밥|건강식|1|2|0|10|hot rice gentle light healthy quick solo|연두부,간장,밥|#efe9d8
+월남쌈|아시안|2|2|0|20|cold veg sea light healthy share|라이스페이퍼,새우,채소|#a8c88a
+반미|아시안|1|2|1|0|bread meat quick out solo|바게트,돼지고기,고수|#d9a35a
+버터치킨 커리|아시안|2|4|1|0|hot meat rice comfort out deliv|닭고기,버터,토마토,난|#e08a3a
+탄두리 치킨|아시안|3|3|1|0|hot meat protein share out|닭고기,요거트,향신료|#c8502e
+푸팟퐁커리|아시안|3|4|1|0|hot sea rice share special out|게,계란,커리|#e8b54a
+미고랭|아시안|1|3|1|0|hot noodle quick out solo|면,새우,계란|#b86a32
+분보후에|아시안|2|3|2|0|hot soup noodle meat out solo|쌀국수,소고기,레몬그라스|#d26a3a
+편의점 도시락|간편식|1|3|0|0|hot rice quick solo late out|밥,제육,계란말이|#c9852e
+컵라면과 삼각김밥|간편식|1|2|1|0|hot soup noodle quick solo late out|컵라면,삼각김밥|#e06b2f
 `;
 const FOODS=RAW.trim().split('\n').map(l=>{const [n,c,p,h,sp,ck,t,i,col]=l.trim().split('|');const s=new Set(t.split(' '));if(+ck>0)s.add('home');return {n,c,p:+p,h:+h,sp:+sp,ck:+ck,t:s,i,col}});
 const FOOD=Object.fromEntries(FOODS.map(f=>[f.n,f]));
@@ -373,8 +468,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){saved={}}
 const arr=v=>Array.isArray(v)?v:[];
-const S={hist:arr(saved.hist).filter(h=>h&&typeof h.n==='string'&&+h.at),fb:saved.fb&&typeof saved.fb==='object'?saved.fb:{},likes:arr(saved.likes),dis:arr(saved.dis),upd:+saved.upd||0};
-const DEF={mood:'평범',wx:'맑음',temp:MONTH_T[new Date().getMonth()],meal:'자동',hunger:3,mode:'상관없음',cookT:'20',budget:'2',who:'혼자',cond:'멀쩡',goal:'상관없음',spice:'상관없음'};
+const S={seen:arr(saved.seen).filter(e=>e&&typeof e.n==='string'&&+e.at),hist:arr(saved.hist).filter(h=>h&&typeof h.n==='string'&&+h.at),fb:saved.fb&&typeof saved.fb==='object'?saved.fb:{},likes:arr(saved.likes),dis:arr(saved.dis),upd:+saved.upd||0};
+const DEF={wxAuto:true,mood:'평범',wx:'맑음',temp:MONTH_T[new Date().getMonth()],meal:'자동',hunger:3,mode:'상관없음',cookT:'20',budget:'2',who:'혼자',cond:'멀쩡',goal:'상관없음',spice:'상관없음'};
 const KEEP=['mode','cookT','budget','who','goal','spice'];
 const X0={...DEF};
 if(saved.ctx&&typeof saved.ctx==='object'){
@@ -382,7 +477,13 @@ if(saved.ctx&&typeof saved.ctx==='object'){
   else for(const k of KEEP) if(saved.ctx[k]!=null) X0[k]=saved.ctx[k];
 }
 const persist=()=>({v:1,upd:S.upd,hist:S.hist.slice(0,60),fb:S.fb,likes:S.likes,dis:S.dis});
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({...persist(),ctx:X0,ctxDay:today()}))}catch(e){}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({...persist(),seen:S.seen.slice(0,120),loc,ctx:X0,ctxDay:today()}))}catch(e){}}
+const inArtifact=!!(window.claude&&typeof window.claude.use==='function');
+const SID=Math.random().toString(36).slice(2,8);
+const CITIES={서울:[37.5665,126.978],부산:[35.1796,129.0756],인천:[37.4563,126.7052],대구:[35.8714,128.6014],대전:[36.3504,127.3845],광주:[35.1595,126.8526],울산:[35.5384,129.3114],수원:[37.2636,127.0286],세종:[36.48,127.289],창원:[35.2281,128.6811],청주:[36.6424,127.489],전주:[35.8242,127.148],춘천:[37.8813,127.7298],강릉:[37.7519,128.8761],제주:[33.4996,126.5312]};
+let loc=saved.loc&&typeof saved.loc.lat==='number'&&typeof saved.loc.lon==='number'?{name:String(saved.loc.name||'내 위치'),lat:saved.loc.lat,lon:saved.loc.lon}:{name:'서울',lat:37.5665,lon:126.978};
+let WX=null;
+const form=f=>f.t.has('noodle')?'면':f.t.has('soup')?'국물':f.t.has('rice')?'밥':f.t.has('bread')?'빵':'요리';
 
 /* ---------- 시간 ---------- */
 function autoMeal(d){const h=d.getHours();return h<5?'야식':h<10?'아침':h<16?'점심':h<21?'저녁':'야식'}
@@ -398,6 +499,8 @@ function ctxNow(){
   X.autoMeal=autoMeal(d);X.meal=X0.meal==='자동'?X.autoMeal:X0.meal;
   X.hist=S.hist;X.fb=S.fb;X.likes=S.likes;X.dis=S.dis;X.dongji=dongjiDays(d);
   X.catAff={};for(const [n,v] of Object.entries(S.fb)){const f=FOOD[n];if(f)X.catAff[f.c]=(X.catAff[f.c]||0)+v*.5}
+  X.seenCount={};for(const e of S.seen)if(e.sid!==SID&&X.now-e.at<48*36e5)X.seenCount[e.n]=(X.seenCount[e.n]||0)+(e.a?.5:1);
+  X.skipped=[...skip].map(n=>FOOD[n]).filter(Boolean);
   return X;
 }
 function match(f,k){
@@ -414,8 +517,8 @@ function score(f,X){
   const C=[],has=k=>f.t.has(k),add=(l,v,r)=>{if(v)C.push({l,v,r})};
   // 기온·날씨
   const T=X.temp,W=X.wx;
-  if(T<=5){if(has('hot'))add('기온',has('soup')?9:5,T+'℃, 뜨끈한 '+(has('soup')?'국물':'음식')+'이 당기는 추위');if(has('cold'))add('기온',-9,T+'℃에 찬 음식은 무리')}
-  else if(T<=14){if(has('hot')&&has('soup'))add('기온',4,'쌀쌀한 '+T+'℃, 국물 생각나는 날');if(has('cold'))add('기온',-4,T+'℃엔 찬 음식이 아직 일러요')}
+  if(T<=5){if(has('hot'))add('기온',has('soup')?6:3,T+'℃, 뜨끈한 '+(has('soup')?'국물':'음식')+'이 당기는 추위');if(has('cold'))add('기온',-8,T+'℃에 찬 음식은 무리')}
+  else if(T<=14){if(has('hot')&&has('soup'))add('기온',3,'쌀쌀한 '+T+'℃, 국물 생각나는 날');if(has('cold'))add('기온',-4,T+'℃엔 찬 음식이 아직 일러요')}
   else if(T>=28){if(has('cold'))add('기온',9,T+'℃ 더위엔 시원한 게 최고');else if(has('hot')&&has('soup'))add('기온',has('summer')?4:-6,has('summer')?'더울수록 이열치열':T+'℃에 뜨거운 국물은 버거워요')}
   else if(T>=23&&has('cold'))add('기온',4,T+'℃, 시원한 메뉴가 어울림');
   if(W==='비'){if(has('rainy'))add('날씨',8,'비 오는 날엔 전·국수·짬뽕');else if(has('soup'))add('날씨',2,'비 오는 날 따뜻한 국물')}
@@ -427,7 +530,7 @@ function score(f,X){
   if((W==='비'||W==='눈'||W==='미세먼지')&&X.mode==='상관없음'){if(has('deliv'))add('날씨',2,'나가기 싫은 날씨, 배달 가능');else if(!has('home'))add('날씨',-3,'이 날씨에 나가서 먹어야 해요')}
   // 계절·절기
   const m=X.month,win=m>=11||m<=2,sum=m>=6&&m<=8;
-  if(win&&has('winter'))add('계절',4,'겨울에 제맛인 메뉴');
+  if(win&&has('winter'))add('계절',3,'겨울에 제맛인 메뉴');
   if(sum&&has('summer'))add('계절',4,'여름에 제맛인 메뉴');
   if(win&&has('summer'))add('계절',-3,'한겨울엔 좀 추운 메뉴');
   const dj=X.dongji;
@@ -519,6 +622,11 @@ function score(f,X){
   const ca=X.catAff[f.c]||0;
   if(Math.abs(ca)>=1)add('취향 학습',Math.max(-4,Math.min(4,Math.round(ca))),ca>0?josa(f.c,'을','를')+' 자주 골라요':josa(f.c,'은','는')+' 덜 골라요');
   for(const k of X.likes)if(match(f,k)){add('좋아하는 것',6,"좋아하는 '"+k+"'");break}
+  // 새로움: 지난번 들어왔을 때 이미 보여 준 메뉴는 덜
+  const sn=X.seenCount[f.n]||0;
+  if(sn)add('새로움',-Math.min(9,sn*3),sn>=2?'최근에 여러 번 보여 준 메뉴':sn>=1?'최근에 추천했던 메뉴':'최근에 대안으로 보여 준 메뉴');
+  // 다른 거: 방금 넘긴 메뉴와 같은 종류·형태면 덜
+  if(X.skipped.length){let v=0;for(const g of X.skipped){if(form(g)===form(f))v-=3;if(g.c===f.c)v-=2}if(v)add('다른 거',Math.max(-10,v),'방금 넘긴 메뉴와 비슷해요')}
   return C;
 }
 
@@ -528,7 +636,7 @@ const skip=new Set();
 const pct=s=>Math.max(1,Math.min(99,Math.round(100/(1+Math.exp(-(s-6)/9)))));
 
 function recommend(){
-  const X=ctxNow(),seed=today()+'|'+X.meal+'|'+roll+'|'+JSON.stringify(X0);
+  const X=ctxNow(),seed=today()+'|'+X.meal+'|'+roll+'|'+SID+'|'+JSON.stringify(X0);
   const list=[];
   for(const f of FOODS){
     if(skip.has(f.n))continue;
@@ -539,11 +647,21 @@ function recommend(){
   list.sort((a,b)=>b.s-a.s);
   let pick=forced?list.find(r=>r.f.n===forced):null;
   if(!pick&&list.length){
-    const top=list.slice(0,5),w=top.map(r=>Math.exp((r.s-top[0].s)/2.5)),tot=w.reduce((a,b)=>a+b,0);
+    const top=list.slice(0,8),w=top.map(r=>Math.exp((r.s-top[0].s)/4)),tot=w.reduce((a,b)=>a+b,0);
     let x=(hash('pick'+seed)%10000)/10000*tot;pick=top[top.length-1];
     for(let i=0;i<top.length;i++){x-=w[i];if(x<=0){pick=top[i];break}}
   }
-  return {X,list,pick,alts:list.filter(r=>r!==pick).slice(0,4)};
+  return {X,list,pick,alts:diverse(list,pick,4)};
+}
+// 대안은 점수 순서대로가 아니라 종류·형태가 서로 겹치지 않게
+function diverse(list,pick,n){
+  const out=[],pool=list.filter(r=>r!==pick).slice(0,24),chosen=pick?[pick]:[];
+  while(out.length<n&&pool.length){
+    let bi=0,bv=-1e9;
+    pool.forEach((r,i)=>{let v=r.s;for(const c of chosen){if(form(c.f)===form(r.f))v-=3;if(c.f.c===r.f.c)v-=2}if(v>bv){bv=v;bi=i}});
+    const r=pool.splice(bi,1)[0];out.push(r);chosen.push(r);
+  }
+  return out;
 }
 
 /* ---------- 그림 ---------- */
@@ -605,7 +723,8 @@ const HUNGER=['','살짝 출출','조금 배고픔','보통','배고픔','엄청
 $('#groups').innerHTML=G.map(g=>{
   let h='<fieldset class="g" id="g-'+g.k+'"><legend>'+g.l+'</legend>';
   if(g.o)h+='<div class="chips">'+g.o.map(v=>'<button type="button" class="chip" data-k="'+g.k+'" data-v="'+esc(v)+'" aria-pressed="false">'+esc(g.lab?g.lab[v]:v)+'</button>').join('')+'</div>';
-  if(g.temp)h+='<div class="rng"><label for="temp">기온</label><output id="tempv" for="temp"></output></div><input type="range" id="temp" min="-15" max="38" step="1"><p class="note">이번 달 평균값으로 시작해요. 실제 기온으로 맞춰 주세요.</p>';
+  if(g.temp)h+='<div class="rng"><label for="temp">기온</label><output id="tempv" for="temp"></output></div><input type="range" id="temp" min="-15" max="38" step="1"><p class="note" id="tempNote">이번 달 평균값으로 시작해요. 실제 기온으로 맞춰 주세요.</p>'
+    +'<div class="live" id="live" hidden><p id="wxSrc">실시간 날씨 불러오는 중</p><div class="chips"><select class="in" id="city" aria-label="지역">'+Object.keys(CITIES).map(c=>'<option>'+c+'</option>').join('')+'<option value="내 위치">내 위치</option></select><button type="button" class="chip" id="geo">내 위치로</button><button type="button" class="chip" id="wxBack" hidden>실시간으로 되돌리기</button></div></div>';
   if(g.range)h+='<div class="rng" style="margin-top:0"><label for="hunger">얼마나?</label><output id="hungerv" for="hunger"></output></div><input type="range" id="hunger" min="1" max="5" step="1">';
   return h+'</fieldset>';
 }).join('');
@@ -620,12 +739,15 @@ function updateGroups(){
   $('#tempv').textContent=X0.temp+'℃';
   $('#hungerv').textContent=HUNGER[X0.hunger]||'';
   $('#g-cookT').hidden=X0.mode!=='해먹기';
+  $('#live').hidden=inArtifact;
+  $('#tempNote').hidden=!!WX;
+  $('#wxBack').hidden=!(WX&&!X0.wxAuto);
 }
 $('#groups').addEventListener('click',e=>{
   const b=e.target.closest('.chip[data-k]');if(!b)return;
-  X0[b.dataset.k]=b.dataset.v;onCtx();
+  X0[b.dataset.k]=b.dataset.v;if(b.dataset.k==='wx')X0.wxAuto=false;onCtx();
 });
-$('#temp').addEventListener('input',e=>{X0.temp=+e.target.value;onCtx()});
+$('#temp').addEventListener('input',e=>{X0.temp=+e.target.value;X0.wxAuto=false;onCtx()});
 $('#hunger').addEventListener('input',e=>{X0.hunger=+e.target.value;onCtx()});
 function onCtx(){skip.clear();forced=null;hold=false;saveLocal();updateGroups();renderReco();renderAuto()}
 
@@ -640,6 +762,9 @@ function renderReco(){
     $('#bars').innerHTML='';$('#whyn').textContent='';$('#alts').innerHTML='';eat.disabled=true;return;
   }
   const {pick:P,X}=R;cur=P.f.n;
+  let fresh=false;
+  for(const [r,a] of [[P,0],...R.alts.map(x=>[x,1])])if(!S.seen.some(e=>e.n===r.f.n&&e.sid===SID)){S.seen.unshift(a?{n:r.f.n,at:Date.now(),sid:SID,a:1}:{n:r.f.n,at:Date.now(),sid:SID});fresh=true}
+  if(fresh){S.seen=S.seen.slice(0,120);saveLocal()}
   $('#art').innerHTML=dishSVG(P.f,'m',true);
   $('#kick').textContent=DOW[X.dow]+'요일 '+X.meal+(forced?' · 직접 고른 대안':' 추천');
   $('#name').textContent=P.f.n;
@@ -650,7 +775,7 @@ function renderReco(){
   const mx=Math.max(1,...cs.map(c=>Math.abs(c.v)));
   $('#whyn').textContent=R.list.length+'개 메뉴를 점수로 비교했고, 이 메뉴에 가장 크게 작용한 요소예요.';
   $('#bars').innerHTML=cs.map(c=>'<div class="bar"><span class="bl">'+esc(c.l)+'</span><div class="bt"><span>'+esc(c.r)+'</span><i class="'+(c.v>0?'p':'n')+'" style="width:'+Math.max(6,Math.abs(c.v)/mx*100)+'%"></i></div><b>'+(c.v>0?'+':'−')+Math.abs(Math.round(c.v))+'</b></div>').join('');
-  $('#ctxline').textContent=[X.temp+'℃ '+X.wx,'기분 '+X.mood,X.who,X.mode==='상관없음'?'방식 무관':X.mode,X.cond!=='멀쩡'?X.cond:'',HUNGER[X.hunger]].filter(Boolean).join(' · ');
+  $('#ctxline').textContent=[X.temp+'℃ '+X.wx+(WX&&X0.wxAuto?' (실시간 '+WX.name+')':''),'기분 '+X.mood,X.who,X.mode==='상관없음'?'방식 무관':X.mode,X.cond!=='멀쩡'?X.cond:'',HUNGER[X.hunger]].filter(Boolean).join(' · ');
   const seen=new Set(pos.slice(0,2).map(c=>c.r));
   $('#alts').innerHTML=R.alts.map((r,i)=>{const top=r.C.filter(c=>c.v>0&&c.r&&!seen.has(c.r)).sort((a,b)=>b.v-a.v)[0];if(top)seen.add(top.r);return '<button type="button" class="alt" data-n="'+esc(r.f.n)+'">'+dishSVG(r.f,'a'+i,false)+'<span><b>'+esc(r.f.n)+'</b><small>'+pct(r.s)+'% · '+esc(top?top.r:r.f.c)+'</small></span></button>'}).join('');
 }
@@ -733,6 +858,76 @@ $('#histForm').addEventListener('submit',e=>{
 $('#foodList').innerHTML=FOODS.map(f=>'<option value="'+esc(f.n)+'">').join('');
 $('#resetFb').onclick=()=>{const b=snap();S.fb={};changed();toast('학습한 취향을 비웠어요.',b)};
 
+/* ---------- 결과 복사 ---------- */
+function shareText(){
+  const R=last;if(!R||!R.pick)return '';
+  const X=R.X,P=R.pick;
+  const why=P.C.filter(c=>c.v>0&&c.r).sort((a,b)=>b.v-a.v).slice(0,3).map(c=>c.r).join(', ');
+  const L=['[오늘 뭐 먹지] '+DOW[X.dow]+'요일 '+X.meal+' 추천: '+P.f.n,'이유: '+(why||'조건에 무난하게 맞는 메뉴'),'대안: '+R.alts.map(r=>r.f.n).join(', ')];
+  if(!inArtifact&&/^https?:$/.test(location.protocol))L.push(location.origin+location.pathname);
+  return L.join('\n');
+}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(e){return false}
+}
+$('#share').onclick=async()=>{
+  const t=shareText();if(!t)return;
+  toast(await copyText(t)?'복사했어요. 디스코드나 단톡에 붙여넣으면 돼요.':'복사가 안 됐어요. 이 화면에서는 클립보드를 쓸 수 없어요.',null);
+};
+
+/* ---------- 실시간 날씨 (직접 호스팅할 때만) ---------- */
+const WXNAME=c=>c===0?'맑음':c===1?'대체로 맑음':c===2?'구름 조금':c===3?'흐림':c===45||c===48?'안개':c>=51&&c<=57?'이슬비':c>=61&&c<=67?'비':c>=71&&c<=77?'눈':c>=80&&c<=82?'소나기':c===85||c===86?'눈':c>=95?'뇌우':'';
+function syncCity(){const sel=$('#city');sel.value=CITIES[loc.name]?loc.name:'내 위치'}
+function applyWx(){
+  if(!WX)return;
+  if(X0.wx!==WX.wx||+X0.temp!==WX.temp){X0.wx=WX.wx;X0.temp=WX.temp;$('#temp').value=WX.temp;onCtx()}else{updateGroups();if(!hold)renderReco()}
+}
+let wxSeq=0;
+async function fetchWx(){
+  if(inArtifact)return;
+  const my=++wxSeq,q='latitude='+loc.lat+'&longitude='+loc.lon;
+  $('#wxSrc').textContent=loc.name+' 날씨 불러오는 중';
+  try{
+    const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+    const [a,b]=await Promise.allSettled([
+      get('https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto'),
+      get('https://air-quality-api.open-meteo.com/v1/air-quality?'+q+'&current=pm10,pm2_5&timezone=auto')
+    ]);
+    if(my!==wxSeq)return;
+    if(a.status!=='fulfilled'||!a.value||!a.value.current)throw new Error('weather');
+    const c=a.value.current,aq=(b.status==='fulfilled'&&b.value&&b.value.current)||{};
+    const code=Number(c.weather_code),temp=Math.round(Number(c.temperature_2m)),wind=Number(c.wind_speed_10m),pm10=Number(aq.pm10),pm25=Number(aq.pm2_5);
+    if(!isFinite(temp))throw new Error('temp');
+    const hasAir=isFinite(pm10)||isFinite(pm25),dust=pm10>80||pm25>35;
+    const wx=(code>=71&&code<=77)||code===85||code===86?'눈':(code>=51&&code<=67)||(code>=80&&code<=82)||code>=95?'비':dust?'미세먼지':wind>=30?'바람':code>=3?'흐림':'맑음';
+    WX={temp,wx,name:loc.name};
+    $('#wxSrc').textContent=loc.name+' 지금 '+temp+'℃ '+(WXNAME(code)||wx)+(hasAir?' · 미세먼지 '+(dust?'나쁨':(pm10>30||pm25>15)?'보통':'좋음'):'');
+    if(X0.wxAuto)applyWx();else updateGroups();
+  }catch(e){
+    if(my!==wxSeq)return;
+    $('#wxSrc').textContent='실시간 날씨를 못 불러왔어요. 날씨와 기온을 직접 골라 주세요.';
+  }
+}
+if(!inArtifact){
+  $('#footA').hidden=true;$('#footS').hidden=false;$('#claude').hidden=true;
+  syncCity();
+  $('#city').addEventListener('change',e=>{
+    const v=e.target.value;
+    if(CITIES[v]){loc={name:v,lat:CITIES[v][0],lon:CITIES[v][1]};X0.wxAuto=true;saveLocal();fetchWx()}
+    else $('#geo').click();
+  });
+  $('#geo').onclick=()=>{
+    if(!navigator.geolocation){$('#wxSrc').textContent='이 브라우저는 위치를 못 알려 줘요. 지역을 골라 주세요.';syncCity();return}
+    $('#wxSrc').textContent='위치 확인 중';
+    navigator.geolocation.getCurrentPosition(p=>{
+      loc={name:'내 위치',lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2)};X0.wxAuto=true;saveLocal();syncCity();fetchWx();
+    },()=>{$('#wxSrc').textContent='위치 권한이 없어서 못 가져왔어요. 지역을 골라 주세요.';syncCity()},{timeout:10000,maximumAge:18e5});
+  };
+  $('#wxBack').onclick=()=>{X0.wxAuto=true;applyWx()};
+  fetchWx();setInterval(fetchWx,30*60*1000);
+}
+
 /* ---------- 계정 저장 (db) ---------- */
 const useCap=n=>window.claude&&typeof window.claude.use==='function'?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
 let docRef=null,synced=false,writing=false,again=false;
@@ -769,6 +964,7 @@ function adopt(r){
 
 /* ---------- Claude 추론 (sample) ---------- */
 const sampleP=useCap('sample');
+sampleP.then(s=>{if(!s)$('#claude').hidden=true});
 let ctl=null,tick=null,aiPickName=null;
 const ERR={rate_limited:'잠깐 너무 자주 물어봤어요. 조금 뒤에 다시 눌러 주세요.',session_expired:'다시 로그인해야 해요.',invalid_json:'답을 제대로 읽지 못했어요. 다시 눌러 주세요.',refused:'이 메모로는 답을 못 받았어요. 메모를 바꿔서 다시 물어봐 주세요.',empty_completion:'답이 비어 있었어요. 다시 눌러 주세요.'};
 const GONE=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
