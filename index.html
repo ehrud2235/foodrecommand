@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘 뭐 먹지</title>
+<meta name="claude:search" content="끼니마다 뭘 먹을지 골라 주는 개인용 음식 추천기. 기분, 날씨, 기온, 시간대, 요일, 계절, 배고픈 정도, 예산, 같이 먹는 사람, 컨디션, 최근에 먹은 것까지 점수로 계산해 메뉴 하나와 대안을 고르고, 근거를 막대로 보여 준다. 고추장색 화면에 그릇 그림이 크게 나오며, Claude에게 같은 상황을 넘겨 한 번 더 추론시킬 수 있다. 메뉴 룰렛, 점심 메뉴 추천, what to eat picker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf4,#17110e);--card:light-dark(#ffffff,#221915);--ink:light-dark(#22160f,#f6ece4);--mute:light-dark(#6c5c52,#bcab9e);--line:light-dark(#ecdfd2,#3a2b24);--red:light-dark(#d63a1e,#b2301a);--redd:light-dark(#b22d15,#8c2512);--yolk:#ffc531;--chip:light-dark(#fbf3ea,#2a1f1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;word-break:keep-all;overflow-wrap:break-word;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yolk);outline-offset:2px}
+main :focus-visible,.band :focus-visible{outline-color:var(--red)}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,.brand{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+claude-header{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;background:var(--red);color:#fff;padding:12px max(5vw,16px);min-height:56px}
+.brand{font-size:24px}
+#now{opacity:.9;font-size:15px}
+#sync{margin-left:auto;font-size:13px;opacity:.85}
+
+/* hero */
+.hero{background:var(--red);color:#fff;padding-bottom:40px}
+.hgrid{display:grid;gap:28px;align-items:start;padding-top:8px}
+@media(min-width:900px){.hgrid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px}}
+.art{width:100%;max-width:460px;aspect-ratio:320/250;margin:0 auto 4px}
+.art svg{width:100%;height:100%;display:block}
+.kick{margin:0 0 6px;font-weight:700;color:var(--yolk)}
+.hero h1{font-size:clamp(40px,7vw,56px);color:#fff;overflow-wrap:anywhere}
+.sub{margin:10px 0 0;opacity:.92}
+.line{margin:14px 0 0;font-size:17px;font-weight:500;max-width:34em}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.acts button{min-height:48px;padding:0 22px;border-radius:999px;font-weight:700;border:2px solid transparent}
+.b1{background:var(--yolk);color:#22160f}
+.b1:disabled{opacity:.75;cursor:default}
+.b2{background:#fff;color:#b22d15}
+.b3{background:transparent;color:#fff;border-color:rgba(255,255,255,.7)!important}
+.why h2{font-size:28px;color:#fff}
+.whyn{margin:6px 0 16px;opacity:.85;font-size:14px}
+.bar{display:grid;grid-template-columns:5.2em minmax(0,1fr) 2.6em;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.18)}
+.bar .bl{font-weight:700;font-size:14px}
+.bt span{display:block;font-size:14px;line-height:1.35}
+.bt i{display:block;height:8px;border-radius:4px;margin-top:6px}
+.bt i.p{background:var(--yolk)}
+.bt i.n{background:rgba(255,255,255,.35)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.ctxline{margin:18px 0 0;font-size:14px;opacity:.92}
+.ctxline a{color:#fff;font-weight:700;margin-left:6px}
+.alth{font-size:22px;margin:36px 0 14px;color:#fff}
+.alts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.alt{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;text-align:left;background:var(--redd);color:#fff;border:0;border-radius:18px;padding:10px 14px 10px 8px;min-height:84px}
+.alt:hover{filter:brightness(1.08)}
+.alt svg{width:72px;height:56px;display:block}
+.alt b{display:block;font-size:17px}
+.alt small{display:block;font-size:13px;opacity:.88;line-height:1.35}
+
+/* sections */
+.band{padding-block:clamp(32px,5vw,64px)}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:18px}
+.sh h2{font-size:clamp(28px,4vw,36px)}
+.sh p{margin:0;color:var(--mute)}
+.auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px;margin:0 0 18px}
+.auto div{background:var(--chip);border-radius:14px;padding:10px 14px}
+.auto span{display:block;font-size:13px;color:var(--mute)}
+.auto b{font-weight:700}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+fieldset.g{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:16px;margin:0}
+fieldset.g[hidden]{display:none}
+legend{float:left;width:100%;padding:0;margin-bottom:10px;font-weight:700}
+.chips{clear:both;display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-size:15px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.rng{clear:both;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:12px}
+.rng output{color:var(--ink);font-weight:700}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}
+.note{font-size:13px;color:var(--mute);margin:4px 0 0}
+
+/* claude */
+.ai{background:var(--card);border-block:1px solid var(--line)}
+.aigrid{display:grid;gap:24px}
+@media(min-width:900px){.aigrid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px}}
+label.lb{display:block;font-weight:700;margin-bottom:8px}
+textarea,.in{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;font-size:16px}
+textarea{min-height:96px;resize:vertical}
+.btn{min-height:48px;padding:0 22px;border-radius:999px;font-weight:700;border:0;background:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+#aiStat{color:var(--mute);margin:0}
+.aiout{background:var(--bg);border-radius:20px;padding:20px;border:1px solid var(--line)}
+.aiout[hidden]{display:none}
+.aiempty{border:2px dashed var(--line);border-radius:20px;padding:28px 20px;color:var(--mute);display:grid;place-items:center;text-align:center;min-height:200px}
+.aiempty[hidden]{display:none}
+.aik{margin:0 0 6px;color:var(--red);font-weight:700}
+.aiout h3{font-size:clamp(32px,5vw,44px);color:var(--red);overflow-wrap:anywhere}
+#aiLine{font-size:17px;font-weight:500;margin:10px 0}
+#aiWhy{margin:0 0 12px;padding-left:1.2em}
+#aiWhy li{margin:4px 0}
+.aiout dl{display:grid;grid-template-columns:5em minmax(0,1fr);gap:6px 12px;margin:0}
+.aiout dt{font-weight:700}
+.aiout dd{margin:0}
+.tag{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 6px 0 14px;border-radius:999px;background:var(--chip);border:1px solid var(--line);font-size:15px}
+.tag.plain{padding-right:14px}
+.tag button{border:0;background:transparent;width:32px;height:32px;border-radius:50%;color:var(--mute)}
+
+/* records */
+.rgrid{display:grid;gap:20px;align-items:start}
+@media(min-width:900px){.rgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.box h3{font-size:22px;margin-bottom:12px}
+.box h4{margin:18px 0 8px;font-size:16px}
+.box h4:first-of-type{margin-top:0}
+ul.hist{list-style:none;margin:0;padding:0}
+.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.hist li:first-child{border-top:0}
+.hist .hn{font-weight:700}
+.hist .hm{color:var(--mute);font-size:14px;text-align:right}
+.hist .x{width:44px;height:44px;border:0;background:transparent;border-radius:50%;color:var(--mute)}
+.hist li.empty{display:block;color:var(--mute)}
+form.add{display:flex;gap:8px;margin-top:12px}
+form.add .in{flex:1}
+form.add .btn{flex:none}
+.tags{display:flex;flex-wrap:wrap;gap:8px;min-height:36px;align-items:center}
+.tags .none{color:var(--mute);font-size:14px}
+footer{padding:24px 0 48px;color:var(--mute);font-size:14px}
+footer p{margin:4px 0}
+
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#22160f;color:#fff;border-radius:16px;padding:10px 10px 10px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px);z-index:9}
+.toast[hidden]{display:none}
+.toast button{border:0;background:transparent;color:var(--yolk);font-weight:700;min-height:40px;padding:0 10px}
+
+.steam path{animation:rise 3.4s ease-in-out infinite;opacity:0}
+.steam path:nth-child(2){animation-delay:1.1s}.steam path:nth-child(3){animation-delay:2.2s}
+@keyframes rise{0%{opacity:0;transform:translateY(12px)}35%{opacity:.8}100%{opacity:0;transform:translateY(-24px)}}
+@media(prefers-reduced-motion:reduce){.steam path{animation:none;opacity:.55}}
+</style>
+</head>
+<body>
+<claude-header>
+  <span class="brand">오늘 뭐 먹지</span>
+  <span id="now"></span>
+  <span id="sync">이 브라우저에 저장</span>
+</claude-header>
+
+<section class="hero" aria-label="추천 결과">
+  <div class="wrap hgrid">
+    <div>
+      <div class="art" id="art"></div>
+      <p class="kick" id="kick">지금 추천</p>
+      <h1 id="name">계산 중</h1>
+      <p class="sub" id="sub"></p>
+      <p class="line" id="line"></p>
+      <div class="acts">
+        <button class="b1" id="eat" type="button">이거 먹을래</button>
+        <button class="b2" id="next" type="button">다른 거</button>
+        <button class="b3" id="nope" type="button">별로야</button>
+      </div>
+    </div>
+    <div class="why">
+      <h2>왜 이 메뉴?</h2>
+      <p class="whyn" id="whyn"></p>
+      <div id="bars"></div>
+      <p class="ctxline"><span id="ctxline"></span><a href="#ctx">상황 바꾸기</a></p>
+    </div>
+  </div>
+  <div class="wrap">
+    <h2 class="alth">이것도 괜찮아요</h2>
+    <div class="alts" id="alts"></div>
+  </div>
+</section>
+
+<main>
+<section class="band" id="ctx" aria-label="지금 내 상황">
+  <div class="wrap">
+    <div class="sh"><h2>지금 내 상황</h2><p>바꾸는 즉시 다시 계산해요.</p></div>
+    <div class="auto" id="auto"></div>
+    <div class="groups" id="groups"></div>
+  </div>
+</section>
+
+<section class="band ai" id="claude" aria-label="Claude에게 추론시키기">
+  <div class="wrap aigrid">
+    <div>
+      <div class="sh"><h2>Claude에게 한 번 더 물어보기</h2></div>
+      <p>위의 상황, 최근 식사, 취향, 자동 추천 후보를 전부 넘겨서 규칙이 놓친 맥락까지 따져 보게 해요. 목록 밖 메뉴를 골라 올 수도 있어요.</p>
+      <label class="lb" for="memo">한 줄 메모 (선택)</label>
+      <textarea id="memo" placeholder="예: 어제 회식해서 속이 더부룩함 / 냉장고에 계란이랑 두부 있음 / 오늘 비싼 거 먹고 싶음"></textarea>
+      <div class="row">
+        <button class="btn" id="ask" type="button">Claude에게 물어보기</button>
+        <button class="btn ghost" id="stop" type="button" hidden>그만</button>
+        <p id="aiStat" role="status"></p>
+      </div>
+    </div>
+    <div class="aiempty" id="aiEmpty"><p>여기에 Claude가 고른 메뉴와 이유, 해먹는 법이나 주문 팁이 나와요.<br>처음 누를 때 Claude 사용을 허락할지 한 번 물어봐요.</p></div>
+    <div class="aiout" id="aiOut" hidden>
+      <p class="aik">Claude의 선택</p>
+      <h3 id="aiPick"></h3>
+      <p id="aiLine"></p>
+      <ul id="aiWhy"></ul>
+      <dl>
+        <dt>어떻게</dt><dd id="aiHow"></dd>
+        <dt>곁들이면</dt><dd id="aiSide"></dd>
+        <dt>대안</dt><dd><span class="tags" id="aiAlts"></span></dd>
+      </dl>
+      <div class="row">
+        <button class="btn" id="aiEat" type="button">이거 먹을래</button>
+        <button class="btn ghost" id="again" type="button">다시 물어보기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="records" aria-label="기록과 취향">
+  <div class="wrap">
+    <div class="sh"><h2>기록과 취향</h2><p>여기 쌓인 것들이 다음 추천에 반영돼요.</p></div>
+    <div class="rgrid">
+      <div class="box">
+        <h3>최근에 먹은 것</h3>
+        <ul class="hist" id="hist"></ul>
+        <form class="add" id="histForm">
+          <input class="in" id="histIn" list="foodList" aria-label="직접 기록할 메뉴" placeholder="앱 밖에서 먹은 것도 기록" autocomplete="off">
+          <button class="btn" type="submit">기록</button>
+        </form>
+        <datalist id="foodList"></datalist>
+      </div>
+      <div class="box">
+        <h3>내 취향</h3>
+        <h4>좋아하는 것</h4>
+        <div class="tags" id="likes"></div>
+        <form class="add" id="likeForm">
+          <input class="in" id="likeIn" aria-label="좋아하는 재료나 메뉴" placeholder="예: 돼지고기, 국물, 마라탕" autocomplete="off">
+          <button class="btn" type="submit">추가</button>
+        </form>
+        <h4>못 먹는 것 · 싫은 것</h4>
+        <div class="tags" id="dis"></div>
+        <form class="add" id="disForm">
+          <input class="in" id="disIn" aria-label="못 먹거나 싫은 재료나 메뉴" placeholder="예: 오이, 해산물, 튀김" autocomplete="off">
+          <button class="btn" type="submit">추가</button>
+        </form>
+        <p class="note">못 먹는 것에 넣으면 그 재료·메뉴·종류는 아예 추천에서 빠져요.</p>
+        <h4>학습된 취향</h4>
+        <div class="tags" id="learned"></div>
+        <div class="row"><button class="btn ghost" id="resetFb" type="button">학습 초기화</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>날씨와 기온은 직접 골라 주세요. 이 페이지는 보안상 외부 날씨 서비스에 접속할 수 없어서, 기온은 이번 달 평균값으로 시작해요.</p>
+  <p>메뉴 가격대는 1인 기준 대략치예요.</p>
+</footer>
+
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="undo" type="button">되돌리기</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jong=w=>{const c=String(w).charCodeAt(String(w).length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0};
+const josa=(w,a,b)=>w+(jong(w)?a:b);
+
+/* 메뉴 데이터: 이름|종류|가격대(1~4)|무게감(1~5)|맵기(0~3)|조리분(0=사 먹는 메뉴)|태그|주재료|색 */
+const RAW=`
+김치찌개|한식|1|3|2|25|hot soup rice comfort deliv out solo winter|김치,돼지고기,두부|#d84a2b
+된장찌개|한식|1|3|0|25|hot soup rice comfort gentle healthy out solo|된장,두부,애호박|#b37a3c
+순두부찌개|한식|1|3|2|20|hot soup rice comfort deliv out solo winter|순두부,계란,해물|#e2532e
+부대찌개|한식|2|4|2|25|hot soup share comfort deliv out winter drink|햄,소시지,라면사리,김치|#d9502a
+감자탕|한식|2|5|2|0|hot soup meat share hangover deliv out winter drink late|돼지등뼈,감자,우거지|#b9452b
+순대국밥|한식|1|4|1|0|hot soup rice meat hangover out solo winter|순대,돼지고기,들깨|#cdb79c
+돼지국밥|한식|1|4|0|0|hot soup rice meat hangover out solo comfort protein|돼지고기,밥,부추|#eadfcb
+설렁탕|한식|2|3|0|0|hot soup rice meat gentle out solo comfort winter|소뼈,소고기,소면|#f1ebe0
+갈비탕|한식|3|3|0|0|hot soup rice meat gentle protein out solo special|소갈비,무,당면|#c8a47a
+육개장|한식|2|4|3|0|hot soup rice meat hangover out deliv solo winter|소고기,고사리,대파|#c23b20
+콩나물국밥|한식|1|2|1|15|hot soup rice hangover gentle light out solo morning|콩나물,밥,계란|#ebe3c4
+북엇국|한식|1|2|0|20|hot soup rice hangover gentle light healthy morning solo|북어,계란,두부|#efe2bf
+삼계탕|한식|3|4|0|0|hot soup meat protein gentle out special summer|닭,찹쌀,인삼,대추|#ece1c7
+떡국|한식|1|3|0|20|hot soup comfort gentle out winter|떡,소고기,계란|#f1eadb
+굴국밥|한식|2|2|0|0|hot soup rice sea gentle healthy out winter|굴,무,밥|#e9e3d6
+팥죽|한식|1|2|0|0|hot sweet gentle comfort out winter|팥,새알심|#6e2d2a
+전복죽|한식|2|1|0|25|hot gentle light healthy morning deliv out solo|전복,쌀,참기름|#e6dcae
+어묵탕|한식|1|2|1|15|hot soup drink winter late gentle share|어묵,무,멸치육수|#e8d4a4
+닭볶음탕|한식|2|4|2|40|hot meat share comfort deliv protein|닭,감자,고추장|#c84a27
+제육볶음|한식|1|4|2|20|hot meat rice protein deliv out solo|돼지고기,고추장,양파|#c9482b
+불고기|한식|2|3|0|30|hot meat rice protein comfort out share|소고기,간장,양파|#8b4c2b
+삼겹살|한식|3|5|0|20|hot meat protein share drink special out finedust|돼지고기,상추,마늘|#e8a283
+한우 구이|한식|4|4|0|0|hot meat protein share drink special out|소고기,소금|#a8392c
+보쌈|한식|3|4|0|0|meat protein share deliv out drink|돼지고기,김치,무|#e2c3a6
+족발|한식|3|5|0|0|meat protein share deliv late drink|족발,새우젓|#7b4a2f
+곱창구이|한식|3|5|1|0|hot meat share out drink late|소곱창,양파|#c97b4b
+닭갈비|한식|2|4|2|0|hot meat rice share out drink|닭고기,양배추,고추장,떡|#d6532d
+아구찜|한식|3|4|3|0|hot sea share deliv out drink|아귀,콩나물,고춧가루|#c63a20
+낙지볶음|한식|2|3|3|0|hot sea rice out solo|낙지,양파,고추장|#c13b24
+쭈꾸미볶음|한식|2|3|3|0|hot sea rice share out drink|쭈꾸미,고추장,양배추|#c43c25
+생선구이|한식|2|3|0|20|hot sea rice protein healthy out solo|고등어,밥|#b7854f
+방어회|한식|4|2|0|0|cold sea protein share drink special out winter|방어,초장|#e8a29a
+비빔밥|한식|1|3|1|15|rice veg healthy out solo|밥,나물,계란,고추장|#e3a23b
+두부조림 정식|한식|1|2|1|20|hot rice veg protein healthy gentle|두부,간장,고춧가루|#b26b33
+김치볶음밥|한식|1|3|1|15|hot rice quick comfort solo|김치,밥,계란,햄|#e1722f
+간장계란밥|한식|1|2|0|5|hot rice quick comfort morning solo|계란,밥,간장,버터|#f0c24c
+물냉면|한식|2|2|1|0|cold noodle summer light out|메밀,육수,오이,계란|#c9d7d1
+비빔냉면|한식|2|2|3|0|cold noodle summer out|메밀,고추장,오이,계란|#d65b3b
+콩국수|한식|2|2|0|0|cold noodle summer healthy gentle out|콩물,소면,오이|#f2ecd6
+칼국수|한식|1|3|0|0|hot soup noodle gentle comfort rainy out solo|밀가루,바지락,애호박|#e9dcc0
+수제비|한식|1|3|0|30|hot soup gentle comfort rainy out|밀가루,감자,멸치육수|#e7d9b9
+잔치국수|한식|1|2|0|15|hot soup noodle light gentle quick out solo|소면,멸치육수,계란|#ebd9a7
+비빔국수|한식|1|2|2|15|cold noodle quick summer solo|소면,고추장,김치|#d8552f
+해물파전|한식|2|3|0|25|hot sea fried share drink rainy out|파,오징어,새우,밀가루|#d9a442
+김치전|한식|1|3|1|15|hot fried share drink rainy|김치,밀가루|#d96a30
+떡볶이|분식|1|3|3|15|hot sweet comfort share deliv out late|떡,어묵,고추장|#e0422c
+김밥|분식|1|2|0|20|rice quick light morning solo deliv out|김,밥,단무지,계란,햄|#2f3b2b
+라면|분식|1|3|2|5|hot soup noodle quick comfort hangover rainy late solo|라면,계란,파|#e06b2f
+순대|분식|1|3|0|0|hot share deliv out late drink|순대,간,허파|#5b3b3b
+오므라이스|분식|1|3|0|20|hot rice comfort sweet deliv out solo|계란,밥,케첩|#f2c044
+짜장면|중식|1|4|0|0|hot noodle quick comfort sweet deliv out solo|춘장,돼지고기,양파|#3b2a1f
+짬뽕|중식|1|4|3|0|hot soup noodle sea hangover rainy deliv out solo|해물,고춧가루,면|#c9351f
+탕수육|중식|2|4|0|0|hot meat fried sweet share drink deliv out|돼지고기,튀김옷,소스|#d9963b
+마라탕|중식|2|4|3|0|hot soup noodle solo deliv out|마라,청경채,당면,고기|#b8291d
+마라샹궈|중식|3|4|3|0|hot meat share drink deliv out|마라,고기,채소|#a92b1b
+중식 볶음밥|중식|1|3|0|0|hot rice quick solo deliv out|밥,계란,새우|#e3b64b
+양꼬치|중식|3|4|1|0|hot meat share drink late out|양고기,쯔란|#8b4b2b
+마파두부덮밥|중식|1|3|2|20|hot rice out solo|두부,돼지고기,두반장|#c1482b
+초밥|일식|3|2|0|0|cold sea rice light special out deliv|생선,밥,와사비|#f08b6b
+라멘|일식|2|4|1|0|hot soup noodle meat comfort winter out solo|돈코츠,면,차슈,계란|#e8cfa1
+돈카츠|일식|2|4|0|0|hot meat fried rice out deliv solo|돼지고기,빵가루,양배추|#c98b3b
+우동|일식|1|2|0|10|hot soup noodle gentle quick out solo|우동면,가쓰오육수,어묵|#e9daa9
+규동|일식|1|3|0|15|hot rice meat quick out solo|소고기,양파,밥|#a86b3b
+냉소바|일식|1|2|0|0|cold noodle summer light out|메밀,쯔유,무|#6c5b3b
+샤브샤브|일식|3|3|0|0|hot soup meat veg healthy gentle share out winter|소고기,채소,육수|#d8c19b
+연어덮밥|일식|2|2|0|5|cold sea rice healthy protein out solo|연어,밥,간장|#f2875b
+회덮밥|일식|2|2|2|0|cold sea rice healthy summer out solo|회,채소,초장|#e46b4b
+텐동|일식|2|4|0|0|hot fried rice sea out solo|새우,튀김,밥|#d9a54b
+오코노미야키|일식|2|3|0|0|hot share drink out|양배추,밀가루,돼지고기|#b8753b
+크림파스타|양식|2|4|0|20|hot noodle comfort sweet out deliv|면,크림,베이컨|#f0e2c0
+토마토파스타|양식|2|3|0|20|hot noodle out deliv|면,토마토,마늘|#d9462d
+알리오올리오|양식|1|2|0|15|hot noodle quick light|면,마늘,올리브오일|#e7d58b
+리조또|양식|2|3|0|30|hot rice comfort gentle out|쌀,치즈,버섯|#eadcaf
+스테이크|양식|4|4|0|20|hot meat protein special out|소고기,버터|#8d3b2b
+피자|양식|2|5|0|0|hot share comfort late drink deliv|도우,치즈,토마토|#e2963b
+타코|양식|2|3|1|0|hot meat share out|또띠아,고기,살사|#e3a43b
+샌드위치|양식|1|2|0|10|cold bread quick light morning deliv out solo|빵,햄,치즈,채소|#e3b66b
+에그베네딕트 브런치|양식|3|3|0|0|hot bread special morning out|잉글리시머핀,계란,베이컨|#f2c84c
+토스트|양식|1|2|0|10|hot bread quick sweet morning solo|식빵,계란,치즈|#e8b55b
+후라이드치킨|치킨·버거|2|5|0|0|hot meat fried comfort share drink late deliv protein|닭,튀김옷|#d99b3b
+양념치킨|치킨·버거|2|5|1|0|hot meat fried sweet share drink late deliv|닭,양념소스|#c5441f
+햄버거|치킨·버거|2|4|0|0|hot bread meat quick comfort deliv out solo|빵,소고기패티,치즈|#c9883b
+샐러드|건강식|2|1|0|10|cold veg light healthy deliv out solo morning|채소,닭가슴살,드레싱|#7bb34b
+포케|건강식|2|2|0|10|cold sea rice veg healthy protein deliv out solo|연어,참치,밥,채소|#f08b6b
+닭가슴살 도시락|건강식|1|2|0|10|healthy protein light quick solo|닭가슴살,고구마,현미밥|#e1b181
+쌀국수|아시안|2|2|0|0|hot soup noodle gentle light hangover deliv out solo|쌀국수,소고기,숙주|#e4d3a1
+팟타이|아시안|2|3|1|0|hot noodle sweet deliv out solo|쌀국수,새우,땅콩,계란|#d9973b
+분짜|아시안|2|2|0|0|cold noodle meat light summer out|쌀국수,돼지고기,채소|#e2c58b
+똠얌꿍|아시안|2|3|3|0|hot soup sea out|새우,레몬그라스|#e3632b
+나시고랭|아시안|2|3|1|0|hot rice out deliv solo|밥,새우,계란|#ca7230
+카레라이스|아시안|1|3|1|30|hot rice comfort winter out solo|카레,감자,당근|#d99b2b
+`;
+const FOODS=RAW.trim().split('\n').map(l=>{const [n,c,p,h,sp,ck,t,i,col]=l.trim().split('|');const s=new Set(t.split(' '));if(+ck>0)s.add('home');return {n,c,p:+p,h:+h,sp:+sp,ck:+ck,t:s,i,col}});
+const FOOD=Object.fromEntries(FOODS.map(f=>[f.n,f]));
+const DOW='일월화수목금토';
+const PRICE=['','1만원 이하','1~2만원','2~3만원','3만원 이상'];
+const MONTH_T=[-2,1,7,13,19,23,26,27,22,15,7,0];
+const SYN={해산물:'sea',생선:'sea',회:'sea',고기:'meat',육류:'meat',면:'noodle',국수:'noodle',면요리:'noodle',튀김:'fried',국물:'soup',빵:'bread',채소:'veg',야채:'veg',술안주:'drink',단거:'sweet',단것:'sweet'};
+
+/* ---------- 저장 ---------- */
+const KEY='oneul-mwomeok.v1';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){saved={}}
+const arr=v=>Array.isArray(v)?v:[];
+const S={hist:arr(saved.hist).filter(h=>h&&typeof h.n==='string'&&+h.at),fb:saved.fb&&typeof saved.fb==='object'?saved.fb:{},likes:arr(saved.likes),dis:arr(saved.dis),upd:+saved.upd||0};
+const DEF={mood:'평범',wx:'맑음',temp:MONTH_T[new Date().getMonth()],meal:'자동',hunger:3,mode:'상관없음',cookT:'20',budget:'2',who:'혼자',cond:'멀쩡',goal:'상관없음',spice:'상관없음'};
+const KEEP=['mode','cookT','budget','who','goal','spice'];
+const X0={...DEF};
+if(saved.ctx&&typeof saved.ctx==='object'){
+  if(saved.ctxDay===today()){for(const k in DEF) if(saved.ctx[k]!=null) X0[k]=saved.ctx[k]}
+  else for(const k of KEEP) if(saved.ctx[k]!=null) X0[k]=saved.ctx[k];
+}
+const persist=()=>({v:1,upd:S.upd,hist:S.hist.slice(0,60),fb:S.fb,likes:S.likes,dis:S.dis});
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({...persist(),ctx:X0,ctxDay:today()}))}catch(e){}}
+
+/* ---------- 시간 ---------- */
+function autoMeal(d){const h=d.getHours();return h<5?'야식':h<10?'아침':h<16?'점심':h<21?'저녁':'야식'}
+function dongjiDays(d){const y=d.getFullYear(),t=new Date(y,11,y%4===0?21:22),m=new Date(y,d.getMonth(),d.getDate());return Math.round((t-m)/864e5)}
+function season(m){return m>=3&&m<=5?'봄':m>=6&&m<=8?'여름':m>=9&&m<=11?'가을':'겨울'}
+function agoText(h){return h<1?'방금':h<24?Math.round(h)+'시간 전':h<48?'어제':Math.floor(h/24)+'일 전'}
+function when(at){const d=new Date(at),n=new Date(),dd=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);const hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return (dd===0?'오늘':dd===1?'어제':(d.getMonth()+1)+'/'+d.getDate())+' '+hm}
+function clockText(d){const h=d.getHours();return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일 '+(h<12?'오전 ':'오후 ')+((h%12)||12)+':'+String(d.getMinutes()).padStart(2,'0')}
+
+function ctxNow(){
+  const d=new Date(),X={...X0};
+  X.temp=+X0.temp;X.hunger=+X0.hunger;X.now=d.getTime();X.dow=d.getDay();X.month=d.getMonth()+1;X.day=d.getDate();
+  X.autoMeal=autoMeal(d);X.meal=X0.meal==='자동'?X.autoMeal:X0.meal;
+  X.hist=S.hist;X.fb=S.fb;X.likes=S.likes;X.dis=S.dis;X.dongji=dongjiDays(d);
+  X.catAff={};for(const [n,v] of Object.entries(S.fb)){const f=FOOD[n];if(f)X.catAff[f.c]=(X.catAff[f.c]||0)+v*.5}
+  return X;
+}
+function match(f,k){
+  k=String(k).trim();if(!k)return false;
+  if(f.n.includes(k)||f.i.includes(k)||f.c===k)return true;
+  if(SYN[k]&&f.t.has(SYN[k]))return true;
+  if(/^매운/.test(k)&&f.sp>=2)return true;
+  return false;
+}
+
+/* ---------- 점수 엔진 ---------- */
+function score(f,X){
+  for(const k of X.dis) if(match(f,k)) return null;
+  const C=[],has=k=>f.t.has(k),add=(l,v,r)=>{if(v)C.push({l,v,r})};
+  // 기온·날씨
+  const T=X.temp,W=X.wx;
+  if(T<=5){if(has('hot'))add('기온',has('soup')?9:5,T+'℃, 뜨끈한 '+(has('soup')?'국물':'음식')+'이 당기는 추위');if(has('cold'))add('기온',-9,T+'℃에 찬 음식은 무리')}
+  else if(T<=14){if(has('hot')&&has('soup'))add('기온',4,'쌀쌀한 '+T+'℃, 국물 생각나는 날');if(has('cold'))add('기온',-4,T+'℃엔 찬 음식이 아직 일러요')}
+  else if(T>=28){if(has('cold'))add('기온',9,T+'℃ 더위엔 시원한 게 최고');else if(has('hot')&&has('soup'))add('기온',has('summer')?4:-6,has('summer')?'더울수록 이열치열':T+'℃에 뜨거운 국물은 버거워요')}
+  else if(T>=23&&has('cold'))add('기온',4,T+'℃, 시원한 메뉴가 어울림');
+  if(W==='비'){if(has('rainy'))add('날씨',8,'비 오는 날엔 전·국수·짬뽕');else if(has('soup'))add('날씨',2,'비 오는 날 따뜻한 국물')}
+  if(W==='눈'&&has('hot'))add('날씨',3,'눈 오는 날엔 따끈하게');
+  if(W==='미세먼지'&&has('finedust'))add('날씨',6,'미세먼지 낀 날엔 삼겹살 (오래된 속설)');
+  if(W==='흐림'&&has('comfort'))add('날씨',2,'흐린 날엔 위로되는 음식');
+  if(W==='바람'&&has('hot'))add('날씨',2,'바람 부는 날 속까지 따뜻하게');
+  if(W==='맑음'&&X.mode==='상관없음'&&has('out')&&!has('deliv'))add('날씨',1,'날 좋으니 나가서 먹기');
+  if((W==='비'||W==='눈'||W==='미세먼지')&&X.mode==='상관없음'){if(has('deliv'))add('날씨',2,'나가기 싫은 날씨, 배달 가능');else if(!has('home'))add('날씨',-3,'이 날씨에 나가서 먹어야 해요')}
+  // 계절·절기
+  const m=X.month,win=m>=11||m<=2,sum=m>=6&&m<=8;
+  if(win&&has('winter'))add('계절',4,'겨울에 제맛인 메뉴');
+  if(sum&&has('summer'))add('계절',4,'여름에 제맛인 메뉴');
+  if(win&&has('summer'))add('계절',-3,'한겨울엔 좀 추운 메뉴');
+  const dj=X.dongji;
+  if(f.n==='팥죽'&&dj<=10&&dj>=-2)add('절기',dj<=0?14:Math.max(3,14-dj),dj===0?'오늘이 동지, 팥죽 먹는 날':dj>0?'동지까지 '+dj+'일, 미리 팥죽':'동지 막 지났어요');
+  if(m===12&&(X.day===24||X.day===25)&&has('special'))add('시즌',5,'크리스마스엔 특별하게');
+  if(m===12&&X.day>=15&&(X.who==='친구'||X.who==='회식')&&has('drink'))add('시즌',2,'연말 모임 시즌');
+  if(m===1&&X.day===1&&f.n==='떡국')add('시즌',12,'새해 첫날엔 떡국');
+  // 기분
+  switch(X.mood){
+    case '좋음':if(has('special'))add('기분',4,'기분 좋은 날엔 조금 특별하게');break;
+    case '피곤':if(has('protein')||has('meat'))add('기분',4,'피곤할 땐 든든한 단백질');if(has('quick'))add('기분',2,'빨리 먹고 쉬기');if(X.mode==='해먹기'&&f.ck>20)add('기분',-4,'피곤한데 요리가 길어요');break;
+    case '스트레스':if(f.sp>=2)add('기분',f.sp*2+1,'스트레스엔 매운맛');if(has('sweet'))add('기분',3,'단맛으로 스트레스 풀기');if(has('fried'))add('기분',2,'바삭하게 씹으면서 풀기');break;
+    case '우울':if(has('comfort'))add('기분',5,'처질 땐 위로되는 익숙한 맛');if(has('sweet'))add('기분',3,'단맛이 기분을 올려줘요');if(has('hot')&&has('soup'))add('기분',2,'따뜻한 국물로 위로');break;
+    case '화남':if(f.sp>=2)add('기분',5,'화날 땐 맵게 털어내기');if(has('fried'))add('기분',3,'와그작 씹는 맛');if(has('meat'))add('기분',2,'고기로 기운 내기');break;
+    case '설렘':if(has('special'))add('기분',5,'설레는 날엔 특별한 메뉴');if(has('out'))add('기분',2,'분위기 있게 외식');if(f.h>=5)add('기분',-2,'너무 무거우면 분위기 깨져요');break;
+    case '무기력':if(has('deliv'))add('기분',4,'움직이기 싫을 땐 배달');if(has('quick'))add('기분',3,'손 덜 가는 메뉴');if(has('comfort'))add('기분',2,'익숙한 맛');if(!has('deliv')&&!has('out'))add('기분',-5,'직접 만들어야 하는 메뉴');break;
+    default:if(has('comfort'))add('기분',1,'무난한 날엔 익숙한 맛');
+  }
+  // 끼니
+  switch(X.meal){
+    case '아침':if(has('morning'))add('끼니',8,'아침에 먹기 좋은 메뉴');else if(f.h>=4)add('끼니',-7,'아침부터 너무 무거워요');if(has('drink')&&!has('morning'))add('끼니',-4,'아침에 술안주 메뉴는 좀');if(has('light'))add('끼니',2,'가벼운 아침');break;
+    case '점심':if(has('quick'))add('끼니',2,'점심엔 빨리 나오는 메뉴');if(has('rice'))add('끼니',2,'점심은 밥심');if(has('drink')&&!has('rice')&&!has('solo'))add('끼니',-3,'점심에 술안주는 애매해요');break;
+    case '저녁':if(has('drink')&&X.who!=='혼자')add('끼니',2,'저녁엔 한잔 곁들이기 좋음');if(f.h>=3)add('끼니',1,'저녁은 든든하게');break;
+    case '야식':if(has('late'))add('끼니',8,'야식의 정석');else add('끼니',-4,'야식으로는 애매해요');break;
+  }
+  // 배고픔
+  const dh=Math.abs(f.h-X.hunger);
+  add('배고픔',4-dh*2.5,dh===0?'지금 배고픈 정도에 딱 맞는 양':dh===1?'양이 대체로 맞아요':f.h>X.hunger?'지금 먹기엔 너무 무거워요':'이걸론 배가 안 찰 거예요');
+  // 방식
+  if(X.mode==='해먹기'){
+    if(!f.ck)add('방식',-30,'집에서 해먹기 어려운 메뉴');
+    else{add('방식',4,'집에서 '+f.ck+'분이면 완성');const lim=+X.cookT;if(lim<40&&f.ck>lim)add('조리시간',f.ck>lim*2?-10:-5,'쓸 수 있는 '+lim+'분보다 오래 걸려요');else if(f.ck<=10)add('조리시간',2,'초간단 메뉴')}
+  }
+  if(X.mode==='배달')has('deliv')?add('방식',4,'배달로 잘 오는 메뉴'):add('방식',-30,'배달로는 잘 안 시키는 메뉴');
+  if(X.mode==='외식')has('out')?add('방식',4,'나가서 먹기 좋은 메뉴'):add('방식',-30,'밖에서 사 먹기 애매한 메뉴');
+  // 예산
+  const pe=X.mode==='해먹기'?Math.max(1,f.p-1):f.p,B=+X.budget;
+  if(B<4){if(pe>B)add('예산',-(pe-B)*8,'1인 예산을 넘기 쉬워요');else if(pe<B&&B<=2)add('예산',1,'예산 안에서 넉넉')}
+  // 함께
+  switch(X.who){
+    case '혼자':if(has('solo'))add('함께',4,'혼밥하기 좋은 메뉴');if(has('share')&&!has('solo'))add('함께',-5,'혼자 먹기엔 양·가격이 부담');break;
+    case '연인':if(has('special'))add('함께',4,'둘이 먹기 분위기 있는 메뉴');if(has('share'))add('함께',2,'나눠 먹기 좋아요');break;
+    case '친구':if(has('share'))add('함께',4,'친구랑 나눠 먹는 맛');if(has('drink'))add('함께',3,'한잔 곁들이기 좋아요');break;
+    case '가족':if(has('share'))add('함께',3,'가족이 같이 먹기 좋아요');if(f.c==='한식')add('함께',2,'호불호 적은 한식');if(f.sp>=3)add('함께',-2,'다 같이 먹기엔 매워요');break;
+    case '회식':if(has('share'))add('함께',4,'여럿이 둘러앉기 좋아요');if(has('drink'))add('함께',5,'회식엔 술안주');if(has('meat'))add('함께',2,'회식은 역시 고기');if(has('solo')&&!has('share'))add('함께',-6,'회식 메뉴로는 어색해요');break;
+  }
+  // 컨디션
+  switch(X.cond){
+    case '숙취':if(has('hangover'))add('컨디션',14,'해장으로 검증된 메뉴');else if(has('soup')&&has('hot'))add('컨디션',4,'숙취엔 뜨끈한 국물');if(has('fried'))add('컨디션',-5,'숙취에 기름진 건 부담');break;
+    case '감기 기운':if(has('hot')&&has('soup'))add('컨디션',8,'감기 기운엔 따뜻한 국물');if(has('gentle'))add('컨디션',3,'부드럽게 넘어가는 음식');if(has('cold'))add('컨디션',-8,'감기 기운엔 찬 음식은 피하기');break;
+    case '속 안 좋음':if(has('gentle'))add('컨디션',8,'속 편한 메뉴');if(f.sp>=2)add('컨디션',-f.sp*4,'속 쓰릴 수 있는 매운맛');if(has('fried'))add('컨디션',-6,'기름진 튀김은 피하기');if(f.h>=4)add('컨디션',-4,'소화에 부담되는 양');break;
+    case '운동 직후':if(has('protein'))add('컨디션',8,'운동 후 단백질 보충');if(has('fried'))add('컨디션',-3,'운동한 보람이 줄어요');break;
+  }
+  // 목표
+  switch(X.goal){
+    case '가볍게':if(has('healthy'))add('목표',6,'가볍고 건강한 선택');if(has('light'))add('목표',3,'칼로리 부담이 적어요');if(has('fried'))add('목표',-7,'튀김은 다음에');if(f.h>=4)add('목표',-(f.h-3)*3,'가볍게 먹기엔 무거워요');break;
+    case '단백질':if(has('protein'))add('목표',7,'단백질 충분');else if(has('meat')||has('sea'))add('목표',3,'고기·해산물로 단백질');else add('목표',-3,'단백질이 부족해요');break;
+    case '맘껏':if(has('fried')||f.h>=5)add('목표',4,'오늘은 맘껏 먹는 날');if(has('healthy')&&f.h<=2)add('목표',-3,'오늘은 이런 거 말고');break;
+  }
+  // 맵기
+  switch(X.spice){
+    case '순하게':if(f.sp)add('맵기',-f.sp*4,'순하게 먹고 싶은데 매워요');break;
+    case '적당히':if(f.sp===1||f.sp===2)add('맵기',2,'적당히 칼칼');if(f.sp===3)add('맵기',-3,'적당히보다 매워요');break;
+    case '맵게':add('맵기',f.sp*3-3,f.sp>=2?'원하던 매운맛':'맵기가 부족해요');break;
+  }
+  // 요일
+  const dw=X.dow;
+  if((dw===5||dw===6)&&(X.meal==='저녁'||X.meal==='야식')){if(has('drink'))add('요일',3,dw===5?'불금엔 한잔':'토요일 밤엔 한잔');if(has('special'))add('요일',2,'주말 기분 내기')}
+  if((dw===0||dw===6)&&X.meal!=='야식'&&has('special')&&has('morning'))add('요일',3,'주말엔 브런치');
+  if(dw===1&&has('comfort'))add('요일',2,'월요병엔 익숙한 맛');
+  if(dw>=1&&dw<=5&&X.meal==='점심'&&has('quick'))add('요일',1,'평일 점심은 빠르게');
+  // 최근 식사
+  const now=X.now;
+  const same=X.hist.find(h=>h.n===f.n);
+  if(same){const ago=(now-same.at)/36e5;if(ago>=0&&ago<96)add('최근 식사',ago<24?-18:ago<48?-11:ago<72?-6:-3,agoText(ago)+'에 먹었어요')}
+  const recent=X.hist.filter(h=>now-h.at<20*36e5).slice(0,3);
+  const sc=recent.filter(h=>h.c===f.c&&h.n!==f.n).length;
+  if(sc)add('최근 식사',-sc*3,'최근 '+josa(f.c,'을','를')+' 연달아 먹었어요');
+  const last=X.hist[0],lf=last&&FOOD[last.n];
+  if(lf&&now-last.at<8*36e5&&lf.n!==f.n){
+    if(lf.h>=4&&f.h<=2)add('최근 식사',2,'직전 끼니가 무거웠어요');
+    if(lf.t.has('soup')&&has('soup'))add('최근 식사',-2,'방금도 국물 먹었어요');
+    if(lf.t.has('noodle')&&has('noodle'))add('최근 식사',-2,'방금도 면 먹었어요');
+  }
+  // 취향 학습
+  const fb=+X.fb[f.n]||0;
+  if(fb)add('취향 학습',Math.max(-15,Math.min(10,fb*3)),fb>0?'자주 골랐던 메뉴':'별로라고 했던 메뉴');
+  if(fb>=2&&!(same&&now-same.at<10*864e5))add('취향 학습',3,'좋아하는데 한동안 못 먹었어요');
+  const ca=X.catAff[f.c]||0;
+  if(Math.abs(ca)>=1)add('취향 학습',Math.max(-4,Math.min(4,Math.round(ca))),ca>0?josa(f.c,'을','를')+' 자주 골라요':josa(f.c,'은','는')+' 덜 골라요');
+  for(const k of X.likes)if(match(f,k)){add('좋아하는 것',6,"좋아하는 '"+k+"'");break}
+  return C;
+}
+
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+let roll=0,forced=null,hold=false,cur=null,last=null;
+const skip=new Set();
+const pct=s=>Math.max(1,Math.min(99,Math.round(100/(1+Math.exp(-(s-6)/9)))));
+
+function recommend(){
+  const X=ctxNow(),seed=today()+'|'+X.meal+'|'+roll+'|'+JSON.stringify(X0);
+  const list=[];
+  for(const f of FOODS){
+    if(skip.has(f.n))continue;
+    const C=score(f,X);if(!C)continue;
+    const j=((hash(f.n+seed)%1000)/1000-.5)*4;
+    list.push({f,C,s:C.reduce((a,c)=>a+c.v,0)+j});
+  }
+  list.sort((a,b)=>b.s-a.s);
+  let pick=forced?list.find(r=>r.f.n===forced):null;
+  if(!pick&&list.length){
+    const top=list.slice(0,5),w=top.map(r=>Math.exp((r.s-top[0].s)/2.5)),tot=w.reduce((a,b)=>a+b,0);
+    let x=(hash('pick'+seed)%10000)/10000*tot;pick=top[top.length-1];
+    for(let i=0;i<top.length;i++){x-=w[i];if(x<=0){pick=top[i];break}}
+  }
+  return {X,list,pick,alts:list.filter(r=>r!==pick).slice(0,4)};
+}
+
+/* ---------- 그림 ---------- */
+function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=a<0?0:255,k=Math.abs(a);r=Math.round(r+(t-r)*k);g=Math.round(g+(t-g)*k);b=Math.round(b+(t-b)*k);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
+function dishSVG(f,u,label){
+  const t=f.t,bowl=t.has('soup')||t.has('noodle'),c=f.col,d=shade(c,-.3),l=shade(c,.22),ing=f.i;
+  const P=bowl?[[118,116],[190,128],[150,128],[206,112],[100,128],[168,108]]:[[132,126],[186,118],[158,146],[208,148],[112,152],[160,108]];
+  let s='<svg viewBox="0 0 320 250"'+(label?' role="img" aria-label="'+esc(f.n)+' 그림"':' aria-hidden="true"')+'><defs><linearGradient id="g'+u+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+l+'"/><stop offset="1" stop-color="'+d+'"/></linearGradient></defs>';
+  s+='<ellipse cx="168" cy="228" rx="126" ry="14" fill="#000" opacity=".2"/>';
+  if(bowl){
+    s+='<path d="M38 118 Q44 216 160 220 Q276 216 282 118 Z" fill="#f4ede3"/>'
+     +'<path d="M160 220 Q276 216 282 118 L248 118 Q242 202 160 219 Z" fill="#d6c8b5"/>'
+     +'<path d="M54 146 Q72 202 140 213" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>'
+     +'<path d="M44 152 Q160 196 276 152" fill="none" stroke="#2f4f7f" stroke-width="4" opacity=".55"/>'
+     +'<ellipse cx="160" cy="118" rx="122" ry="30" fill="#fbf7f2"/>'
+     +'<ellipse cx="160" cy="121" rx="108" ry="23" fill="url(#g'+u+')"/>';
+    if(t.has('noodle'))for(const [y,o] of [[112,0],[120,12],[128,4],[135,18]])s+='<path d="M'+(70+o)+' '+y+' q14 -7 28 0 t28 0 t28 0 t28 0 t28 0 t'+(20-o/2)+' 0" fill="none" stroke="'+(f.n==='짜장면'?'#f1d68f':'#f6e3a5')+'" stroke-width="5" stroke-linecap="round" opacity=".95"/>';
+  }else if(f.n==='김밥'){
+    s+='<ellipse cx="160" cy="182" rx="146" ry="40" fill="#d6c8b5"/><ellipse cx="160" cy="176" rx="146" ry="38" fill="#f6f0e7"/>';
+    for(const [x,y] of [[92,160],[136,150],[180,146],[224,154],[118,184],[166,182],[212,180]])s+='<circle cx="'+x+'" cy="'+y+'" r="22" fill="#1f2a1e"/><circle cx="'+x+'" cy="'+y+'" r="17" fill="#fbf7ee"/><circle cx="'+(x-5)+'" cy="'+(y-3)+'" r="4" fill="#ffc531"/><circle cx="'+(x+5)+'" cy="'+(y+2)+'" r="4" fill="#e9772f"/><circle cx="'+(x)+'" cy="'+(y+6)+'" r="3" fill="#4e9b35"/>';
+  }else{
+    s+='<ellipse cx="160" cy="182" rx="146" ry="40" fill="#d6c8b5"/>'
+     +'<ellipse cx="160" cy="176" rx="146" ry="38" fill="#f6f0e7"/>'
+     +'<ellipse cx="160" cy="174" rx="112" ry="27" fill="#ebe1d2"/>'
+     +'<path d="M64 172 Q82 98 160 94 Q238 98 256 172 Q160 196 64 172 Z" fill="url(#g'+u+')"/>'
+     +'<path d="M160 94 Q238 98 256 172 Q216 186 178 187 Q222 140 160 94 Z" fill="'+d+'" opacity=".35"/>'
+     +'<ellipse cx="124" cy="124" rx="28" ry="12" fill="#fff" opacity=".22" transform="rotate(-22 124 124)"/>';
+  }
+  if(f.n!=='김밥'){
+    if(ing.includes('계란')||ing.includes('노른자')){const [x,y]=P[0];s+='<ellipse cx="'+x+'" cy="'+y+'" rx="20" ry="11" fill="#fffdf6"/><circle cx="'+(x+2)+'" cy="'+(y-1)+'" r="7.5" fill="#ffb81f"/>'}
+    if(ing.includes('두부')){for(const [x,y] of [P[1],P[4]])s+='<rect x="'+(x-8)+'" y="'+(y-7)+'" width="16" height="13" rx="2" fill="#faf4e6"/><rect x="'+(x-8)+'" y="'+(y+3)+'" width="16" height="3" fill="#e2d7c2"/>'}
+    if(t.has('meat')){for(const [x,y] of [P[2],P[5]])s+='<ellipse cx="'+x+'" cy="'+y+'" rx="15" ry="7" fill="#7b4128" transform="rotate(-14 '+x+' '+y+')"/><ellipse cx="'+(x-3)+'" cy="'+(y-2)+'" rx="8" ry="2.5" fill="#a96a48"/>'}
+    if(t.has('sea')){const [x,y]=P[3];s+='<path d="M'+(x-12)+' '+y+' a12 10 0 1 1 22 6" fill="none" stroke="#f2875a" stroke-width="7" stroke-linecap="round"/><path d="M'+(x-12)+' '+y+' l-6 5" stroke="#f2875a" stroke-width="4" stroke-linecap="round"/>'}
+    if(ing.includes('치즈')){for(const [x,y] of [[140,120],[196,134],[172,150]])s+='<ellipse cx="'+x+'" cy="'+y+'" rx="10" ry="5" fill="#ffd86a"/>'}
+    const gr=bowl?[[132,110],[176,118],[214,124],[96,120],[150,136],[196,106]]:[[118,140],[200,132],[150,118],[176,160],[226,160],[96,162]];
+    for(const [x,y] of gr)s+='<rect x="'+x+'" y="'+y+'" width="8" height="5" rx="2.5" fill="#4e9b35" transform="rotate(25 '+x+' '+y+')"/>';
+    for(const [x,y] of gr)s+='<ellipse cx="'+(x+14)+'" cy="'+(y+5)+'" rx="2" ry="1.2" fill="#fff6dc"/>';
+  }
+  if(t.has('cold'))for(const [x,y] of [[108,104],[204,110],[150,102]])s+='<rect x="'+x+'" y="'+y+'" width="18" height="16" rx="4" fill="#e6f3f7" opacity=".9" transform="rotate(12 '+x+' '+y+')"/><rect x="'+(x+3)+'" y="'+(y+3)+'" width="6" height="4" rx="2" fill="#fff"/>';
+  if(t.has('hot'))s+='<g class="steam" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M128 86 q-12 -16 0 -32 t0 -32"/><path d="M162 80 q-12 -16 0 -32 t0 -32"/><path d="M196 86 q-12 -16 0 -32 t0 -32"/></g>';
+  return s+'</svg>';
+}
+
+/* ---------- 상황 입력 ---------- */
+const G=[
+  {k:'mood',l:'기분',o:['좋음','평범','피곤','스트레스','우울','화남','설렘','무기력']},
+  {k:'wx',l:'날씨',o:['맑음','흐림','비','눈','미세먼지','바람'],temp:true},
+  {k:'meal',l:'끼니',o:['자동','아침','점심','저녁','야식']},
+  {k:'hunger',l:'배고픈 정도',range:true},
+  {k:'mode',l:'어떻게 먹을까',o:['상관없음','해먹기','배달','외식']},
+  {k:'cookT',l:'요리에 쓸 시간',o:['10','20','40'],lab:{'10':'10분','20':'20분','40':'40분 이상'}},
+  {k:'budget',l:'1인 예산',o:['1','2','3','4'],lab:{'1':'1만원 이하','2':'1~2만원','3':'2~3만원','4':'상관없음'}},
+  {k:'who',l:'누구랑',o:['혼자','연인','친구','가족','회식']},
+  {k:'cond',l:'컨디션',o:['멀쩡','숙취','감기 기운','속 안 좋음','운동 직후']},
+  {k:'goal',l:'오늘 목표',o:['상관없음','가볍게','단백질','맘껏']},
+  {k:'spice',l:'맵기',o:['상관없음','순하게','적당히','맵게']},
+];
+const HUNGER=['','살짝 출출','조금 배고픔','보통','배고픔','엄청 배고픔'];
+$('#groups').innerHTML=G.map(g=>{
+  let h='<fieldset class="g" id="g-'+g.k+'"><legend>'+g.l+'</legend>';
+  if(g.o)h+='<div class="chips">'+g.o.map(v=>'<button type="button" class="chip" data-k="'+g.k+'" data-v="'+esc(v)+'" aria-pressed="false">'+esc(g.lab?g.lab[v]:v)+'</button>').join('')+'</div>';
+  if(g.temp)h+='<div class="rng"><label for="temp">기온</label><output id="tempv" for="temp"></output></div><input type="range" id="temp" min="-15" max="38" step="1"><p class="note">이번 달 평균값으로 시작해요. 실제 기온으로 맞춰 주세요.</p>';
+  if(g.range)h+='<div class="rng" style="margin-top:0"><label for="hunger">얼마나?</label><output id="hungerv" for="hunger"></output></div><input type="range" id="hunger" min="1" max="5" step="1">';
+  return h+'</fieldset>';
+}).join('');
+$('#temp').value=X0.temp;$('#hunger').value=X0.hunger;
+
+function updateGroups(){
+  const X=ctxNow();
+  for(const b of document.querySelectorAll('.chip[data-k]')){
+    b.setAttribute('aria-pressed',String(X0[b.dataset.k])===b.dataset.v?'true':'false');
+    if(b.dataset.k==='meal'&&b.dataset.v==='자동')b.textContent='자동 ('+X.autoMeal+')';
+  }
+  $('#tempv').textContent=X0.temp+'℃';
+  $('#hungerv').textContent=HUNGER[X0.hunger]||'';
+  $('#g-cookT').hidden=X0.mode!=='해먹기';
+}
+$('#groups').addEventListener('click',e=>{
+  const b=e.target.closest('.chip[data-k]');if(!b)return;
+  X0[b.dataset.k]=b.dataset.v;onCtx();
+});
+$('#temp').addEventListener('input',e=>{X0.temp=+e.target.value;onCtx()});
+$('#hunger').addEventListener('input',e=>{X0.hunger=+e.target.value;onCtx()});
+function onCtx(){skip.clear();forced=null;hold=false;saveLocal();updateGroups();renderReco();renderAuto()}
+
+/* ---------- 렌더 ---------- */
+const ways=f=>[f.t.has('home')&&'집밥',f.t.has('deliv')&&'배달',f.t.has('out')&&'외식'].filter(Boolean).join('/');
+function renderReco(){
+  const R=recommend();last=R;
+  const eat=$('#eat');eat.disabled=false;eat.textContent='이거 먹을래';
+  if(!R.pick){
+    cur=null;$('#art').innerHTML='';$('#kick').textContent='';$('#name').textContent='추천할 메뉴가 없어요';
+    $('#sub').textContent='';$('#line').textContent='못 먹는 것 목록이나 조건을 조금 풀어 주세요.';
+    $('#bars').innerHTML='';$('#whyn').textContent='';$('#alts').innerHTML='';eat.disabled=true;return;
+  }
+  const {pick:P,X}=R;cur=P.f.n;
+  $('#art').innerHTML=dishSVG(P.f,'m',true);
+  $('#kick').textContent=DOW[X.dow]+'요일 '+X.meal+(forced?' · 직접 고른 대안':' 추천');
+  $('#name').textContent=P.f.n;
+  $('#sub').textContent=[P.f.c,ways(P.f),PRICE[P.f.p],'잘 맞는 정도 '+pct(P.s)+'%'].join(' · ');
+  const pos=P.C.filter(c=>c.v>0&&c.r).sort((a,b)=>b.v-a.v);
+  $('#line').textContent=pos.slice(0,2).map(c=>c.r).join(', ')||'조건에 무난하게 맞는 메뉴';
+  const cs=P.C.filter(c=>c.r&&Math.round(c.v)!==0).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,7);
+  const mx=Math.max(1,...cs.map(c=>Math.abs(c.v)));
+  $('#whyn').textContent=R.list.length+'개 메뉴를 점수로 비교했고, 이 메뉴에 가장 크게 작용한 요소예요.';
+  $('#bars').innerHTML=cs.map(c=>'<div class="bar"><span class="bl">'+esc(c.l)+'</span><div class="bt"><span>'+esc(c.r)+'</span><i class="'+(c.v>0?'p':'n')+'" style="width:'+Math.max(6,Math.abs(c.v)/mx*100)+'%"></i></div><b>'+(c.v>0?'+':'−')+Math.abs(Math.round(c.v))+'</b></div>').join('');
+  $('#ctxline').textContent=[X.temp+'℃ '+X.wx,'기분 '+X.mood,X.who,X.mode==='상관없음'?'방식 무관':X.mode,X.cond!=='멀쩡'?X.cond:'',HUNGER[X.hunger]].filter(Boolean).join(' · ');
+  const seen=new Set(pos.slice(0,2).map(c=>c.r));
+  $('#alts').innerHTML=R.alts.map((r,i)=>{const top=r.C.filter(c=>c.v>0&&c.r&&!seen.has(c.r)).sort((a,b)=>b.v-a.v)[0];if(top)seen.add(top.r);return '<button type="button" class="alt" data-n="'+esc(r.f.n)+'">'+dishSVG(r.f,'a'+i,false)+'<span><b>'+esc(r.f.n)+'</b><small>'+pct(r.s)+'% · '+esc(top?top.r:r.f.c)+'</small></span></button>'}).join('');
+}
+$('#alts').addEventListener('click',e=>{
+  const b=e.target.closest('.alt');if(!b)return;
+  forced=b.dataset.n;hold=false;renderReco();
+  const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelector('.hero').scrollIntoView({behavior:red?'auto':'smooth'});
+});
+
+function renderAuto(){
+  const X=ctxNow(),d=new Date(),dj=X.dongji;
+  const lastMeal=S.hist[0];
+  const learned=Object.values(S.fb).filter(v=>v).length;
+  const items=[
+    ['지금',DOW[X.dow]+'요일 '+X.meal+(X0.meal==='자동'?' (자동)':'')],
+    ['계절',season(X.month)+(dj>=0&&dj<=10?' · 동지 '+(dj?dj+'일 전':'오늘'):'')],
+    ['직전 식사',lastMeal?lastMeal.n+' · '+agoText((Date.now()-lastMeal.at)/36e5):'기록 없음'],
+    ['학습된 메뉴',learned?learned+'개 반영 중':'아직 없음'],
+  ];
+  $('#auto').innerHTML=items.map(([a,b])=>'<div><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>').join('');
+}
+
+function tagList(arr,key){
+  return arr.length?arr.map((v,i)=>'<span class="tag">'+esc(v)+'<button type="button" data-del="'+key+'" data-i="'+i+'" aria-label="'+esc(v)+' 지우기">✕</button></span>').join(''):'<span class="none">아직 없어요</span>';
+}
+function renderRecords(){
+  $('#hist').innerHTML=S.hist.length?S.hist.slice(0,20).map((h,i)=>'<li><span class="hn">'+esc(h.n)+'</span><span class="hm">'+esc(when(h.at))+(h.m?' · '+esc(h.m):'')+'</span><button type="button" class="x" data-del="hist" data-i="'+i+'" aria-label="'+esc(h.n)+' 기록 지우기">✕</button></li>').join(''):'<li class="empty">아직 기록이 없어요. 추천에서 \'이거 먹을래\'를 누르거나 아래에 직접 적으면 여기에 쌓이고, 같은 메뉴가 연달아 나오지 않게 반영돼요.</li>';
+  $('#likes').innerHTML=tagList(S.likes,'likes');
+  $('#dis').innerHTML=tagList(S.dis,'dis');
+  const fbs=Object.entries(S.fb).filter(([,v])=>v).sort((a,b)=>b[1]-a[1]);
+  $('#learned').innerHTML=fbs.length?fbs.map(([n,v])=>'<span class="tag plain">'+esc(n)+' '+(v>0?'+':'−')+Math.abs(v)+'</span>').join(''):'<span class="none">\'이거 먹을래\'와 \'별로야\'를 누를수록 쌓여요</span>';
+  $('#resetFb').hidden=!fbs.length;
+}
+function renderAll(){if(!hold)renderReco();renderAuto();renderRecords();updateGroups()}
+
+/* ---------- 변경 · 되돌리기 ---------- */
+let undoSnap=null,toastT=null;
+const snap=()=>JSON.stringify(persist());
+function changed(){S.upd=Date.now();saveLocal();push();renderAll()}
+function toast(msg,before){
+  undoSnap=before;$('#toastMsg').textContent=msg;$('#undo').hidden=!before;$('#toast').hidden=false;
+  clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').hidden=true},6000);
+}
+$('#undo').onclick=()=>{
+  if(!undoSnap)return;const o=JSON.parse(undoSnap);
+  S.hist=o.hist;S.fb=o.fb;S.likes=o.likes;S.dis=o.dis;hold=false;undoSnap=null;$('#toast').hidden=true;changed();
+};
+function addHist(n,c,X){S.hist.unshift({n,c,at:Date.now(),m:X.meal});S.hist=S.hist.slice(0,60)}
+$('#eat').onclick=()=>{
+  if(!cur)return;const b=snap(),X=ctxNow();
+  addHist(cur,FOOD[cur].c,X);S.fb[cur]=(+S.fb[cur]||0)+1;hold=true;
+  $('#eat').disabled=true;$('#eat').textContent='기록했어요';
+  changed();toast(josa(cur,'을','를')+' 기록했어요. 맛있게 드세요!',b);
+};
+$('#next').onclick=()=>{if(cur)skip.add(cur);forced=null;hold=false;roll++;renderReco()};
+$('#nope').onclick=()=>{
+  if(!cur)return;const b=snap(),n=cur;
+  S.fb[n]=(+S.fb[n]||0)-2;skip.add(n);forced=null;hold=false;roll++;
+  changed();toast(josa(n,'은','는')+' 앞으로 덜 추천할게요.',b);
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  const k=b.dataset.del,i=+b.dataset.i,before=snap();
+  const list=S[k];if(!Array.isArray(list)||!list[i])return;
+  const name=k==='hist'?list[i].n:list[i];
+  list.splice(i,1);changed();toast("'"+name+"' 지웠어요.",before);
+});
+function addTag(k,inp){
+  const v=inp.value.trim().slice(0,30);if(!v)return;
+  if(!S[k].includes(v)){S[k].push(v);changed()}
+  inp.value='';
+}
+$('#likeForm').addEventListener('submit',e=>{e.preventDefault();addTag('likes',$('#likeIn'))});
+$('#disForm').addEventListener('submit',e=>{e.preventDefault();addTag('dis',$('#disIn'))});
+$('#histForm').addEventListener('submit',e=>{
+  e.preventDefault();const v=$('#histIn').value.trim().slice(0,40);if(!v)return;
+  const b=snap();addHist(v,FOOD[v]?FOOD[v].c:'기타',ctxNow());$('#histIn').value='';changed();toast(josa(v,'을','를')+' 기록했어요.',b);
+});
+$('#foodList').innerHTML=FOODS.map(f=>'<option value="'+esc(f.n)+'">').join('');
+$('#resetFb').onclick=()=>{const b=snap();S.fb={};changed();toast('학습한 취향을 비웠어요.',b)};
+
+/* ---------- 계정 저장 (db) ---------- */
+const useCap=n=>window.claude&&typeof window.claude.use==='function'?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
+let docRef=null,synced=false,writing=false,again=false;
+const setSync=t=>{$('#sync').textContent=t};
+async function push(){
+  if(!docRef||!synced)return;
+  if(writing){again=true;return}
+  writing=true;
+  try{await docRef.set(persist());setSync('계정에 저장됨')}catch(e){setSync('저장 실패, 이 브라우저에는 저장됨')}
+  writing=false;if(again){again=false;push()}
+}
+function adopt(r){
+  S.hist=arr(r.hist).filter(h=>h&&typeof h.n==='string'&&+h.at);S.fb=r.fb&&typeof r.fb==='object'?{...r.fb}:{};
+  S.likes=arr(r.likes).map(String);S.dis=arr(r.dis).map(String);S.upd=+r.upd||0;saveLocal();renderAll();
+}
+(async()=>{
+  const [db,user]=await Promise.all([useCap('db'),useCap('user')]);
+  if(!db||!user)return;
+  let id=null;try{id=await user.id()}catch(e){}
+  if(!id)return;
+  setSync('계정과 맞추는 중');
+  docRef=db.doc('data/users/'+id+'/me');
+  const timer=setTimeout(()=>{if(!synced)setSync('연결 지연, 이 브라우저에 저장 중')},10000);
+  try{
+    docRef.onSnapshot(sn=>{
+      const r=sn.exists?sn.data():null,cache=sn.metadata&&sn.metadata.fromCache;
+      if(cache){if(r&&(+r.upd||0)>S.upd)adopt(r);return}
+      clearTimeout(timer);
+      if(!synced){synced=true;setSync('계정에 저장됨');if(!r||S.upd>(+r.upd||0))push();else if((+r.upd||0)>S.upd)adopt(r)}
+      else if(r&&(+r.upd||0)>S.upd)adopt(r);
+    },()=>{clearTimeout(timer);setSync('동기화 실패, 이 브라우저에 저장 중')});
+  }catch(e){clearTimeout(timer);setSync('이 브라우저에 저장')}
+})();
+
+/* ---------- Claude 추론 (sample) ---------- */
+const sampleP=useCap('sample');
+let ctl=null,tick=null,aiPickName=null;
+const ERR={rate_limited:'잠깐 너무 자주 물어봤어요. 조금 뒤에 다시 눌러 주세요.',session_expired:'다시 로그인해야 해요.',invalid_json:'답을 제대로 읽지 못했어요. 다시 눌러 주세요.',refused:'이 메모로는 답을 못 받았어요. 메모를 바꿔서 다시 물어봐 주세요.',empty_completion:'답이 비어 있었어요. 다시 눌러 주세요.'};
+const GONE=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
+function buildPrompt(){
+  const X=ctxNow(),R=last||recommend(),d=new Date();
+  const hist=S.hist.slice(0,10).map(h=>'- '+agoText((X.now-h.at)/36e5)+' ('+(h.m||'')+'): '+h.n).join('\n')||'- 기록 없음';
+  const fbs=Object.entries(S.fb).filter(([,v])=>v).map(([n,v])=>n+' '+(v>0?'+':'')+v).join(', ')||'없음';
+  const cands=R.list.slice(0,10).map((r,i)=>(i+1)+'. '+r.f.n+' ('+r.f.c+', '+pct(r.s)+'%) — '+r.C.filter(c=>c.r).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,4).map(c=>c.l+' '+(c.v>0?'+':'')+Math.round(c.v)+': '+c.r).join(' / ')).join('\n');
+  const memo=$('#memo').value.trim().slice(0,500);
+  return '너는 한 사람의 끼니 메뉴를 골라 주는 음식 추천가야. 아래 상황을 전부 따져서 지금 이 사람이 먹을 메뉴 하나를 골라.\n'
+  +'- 기분, 날씨, 기온, 시간대, 요일, 계절, 컨디션, 배고픈 정도, 예산, 같이 먹는 사람, 먹는 방식, 맵기, 오늘 목표를 모두 고려해.\n'
+  +'- 최근에 먹은 메뉴와 겹치지 않게 하고, 못 먹는 것·싫은 것은 절대 넣지 마.\n'
+  +'- 아래 자동 추천 후보는 참고만 해. 더 맞는 메뉴가 있으면 목록 밖에서 골라도 돼. 한국에서 쉽게 먹을 수 있는 메뉴로.\n'
+  +'- 메모가 있으면 가장 먼저 반영해. 반말 말고 편한 존댓말로 짧게 써.\n\n'
+  +'[지금 상황]\n'
+  +'날짜·시간: '+d.getFullYear()+'년 '+clockText(d)+' ('+X.meal+', '+season(X.month)+')\n'
+  +'날씨: '+X.wx+', 기온 '+X.temp+'℃\n'
+  +'기분: '+X.mood+' / 컨디션: '+X.cond+' / 배고픈 정도: '+HUNGER[X.hunger]+' ('+X.hunger+'/5)\n'
+  +'같이 먹는 사람: '+X.who+' / 먹는 방식: '+X.mode+(X.mode==='해먹기'?' (요리에 쓸 시간 '+X.cookT+'분'+(X.cookT==='40'?' 이상':'')+')':'')+'\n'
+  +'1인 예산: '+({'1':'1만원 이하','2':'1~2만원','3':'2~3만원','4':'상관없음'}[X.budget]||'상관없음')+' / 맵기: '+X.spice+' / 오늘 목표: '+X.goal+'\n\n'
+  +'[최근 먹은 것]\n'+hist+'\n\n'
+  +'[좋아하는 것] '+(S.likes.join(', ')||'없음')+'\n'
+  +'[못 먹는 것·싫은 것] '+(S.dis.join(', ')||'없음')+'\n'
+  +'[자주 고른 메뉴(+)와 별로라던 메뉴(-)] '+fbs+'\n'
+  +'[메모] '+(memo||'없음')+'\n\n'
+  +'[자동 추천 후보]\n'+(cands||'없음')+'\n\n'
+  +'JSON 하나로만 답해. 형식:\n'
+  +'{"pick":"메뉴 이름","oneLine":"왜 지금 이 메뉴인지 한 문장","reasons":["상황과 연결된 이유","이유","이유"],"how":"해먹을 거면 간단한 순서 3~4단계를 한 줄로, 사 먹을 거면 주문하거나 식당 고르는 팁 한두 문장","side":"곁들이면 좋은 것","alts":["대안 메뉴","대안 메뉴"]}';
+}
+function aiBusy(on){
+  $('#ask').disabled=on;$('#again').disabled=on;$('#stop').hidden=!on;
+  clearInterval(tick);
+  if(on){const t0=Date.now();$('#aiStat').textContent='생각 중…';tick=setInterval(()=>{$('#aiStat').textContent='생각 중… '+Math.round((Date.now()-t0)/1000)+'초'},1000)}
+}
+async function ask(fresh){
+  const sample=await sampleP;
+  if(!sample){$('#aiStat').textContent='이 화면에서는 Claude 추론을 쓸 수 없어요. 위의 자동 추천은 그대로 쓸 수 있어요.';$('#ask').hidden=true;return}
+  if(ctl)ctl.abort();
+  ctl=new AbortController();aiBusy(true);
+  try{
+    const opts={signal:ctl.signal,modelTier:'default'};if(fresh)opts.cache=false;
+    const r=await sample.json(buildPrompt(),opts);
+    if(!r||typeof r.pick!=='string'||!r.pick.trim())throw {code:'invalid_json'};
+    showAi(r);$('#aiStat').textContent='';
+  }catch(e){
+    const c=e&&e.code;
+    if(c==='cancelled')$('#aiStat').textContent='';
+    else if(GONE.includes(c)){$('#aiStat').textContent='이 화면에서는 Claude 추론을 쓸 수 없어요. 위의 자동 추천은 그대로 쓸 수 있어요.';$('#ask').hidden=true}
+    else $('#aiStat').textContent=ERR[c]||'연결이 끊겼어요. 다시 눌러 주세요.';
+  }finally{aiBusy(false);ctl=null;if($('#aiStat').textContent.startsWith('생각 중'))$('#aiStat').textContent=''}
+}
+function showAi(r){
+  const str=v=>typeof v==='string'?v.trim():'';
+  aiPickName=str(r.pick).slice(0,40);
+  $('#aiPick').textContent=aiPickName;
+  $('#aiLine').textContent=str(r.oneLine);
+  const ul=$('#aiWhy');ul.textContent='';
+  for(const x of arr(r.reasons).slice(0,5)){const li=document.createElement('li');li.textContent=String(x);ul.append(li)}
+  $('#aiHow').textContent=str(r.how)||'—';
+  $('#aiSide').textContent=str(r.side)||'—';
+  const al=$('#aiAlts');al.textContent='';
+  for(const x of arr(r.alts).slice(0,3)){const s=document.createElement('span');s.className='tag plain';s.textContent=String(x);al.append(s)}
+  const eat=$('#aiEat');eat.disabled=false;eat.textContent='이거 먹을래';
+  $('#aiOut').hidden=false;$('#aiEmpty').hidden=true;
+}
+$('#ask').onclick=()=>ask(false);
+$('#again').onclick=()=>ask(true);
+$('#stop').onclick=()=>{if(ctl)ctl.abort()};
+$('#aiEat').onclick=()=>{
+  if(!aiPickName)return;const b=snap(),n=aiPickName;
+  addHist(n,FOOD[n]?FOOD[n].c:'기타',ctxNow());if(FOOD[n])S.fb[n]=(+S.fb[n]||0)+1;
+  $('#aiEat').disabled=true;$('#aiEat').textContent='기록했어요';
+  changed();toast(josa(n,'을','를')+' 기록했어요. 맛있게 드세요!',b);
+};
+
+/* ---------- 시작 ---------- */
+let mealNow=autoMeal(new Date());
+function clock(){
+  const d=new Date();$('#now').textContent=clockText(d);
+  const m=autoMeal(d);if(m!==mealNow){mealNow=m;if(X0.meal==='자동'){hold=false;skip.clear();renderAll()}}
+}
+clock();setInterval(clock,30000);
+renderAll();
+}
+</script>
+</body>
+</html>
