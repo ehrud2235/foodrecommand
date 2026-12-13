@@ -1,4 +1,14 @@
-# 오늘 뭐 먹지
+# 잠깐정거장 (Temporary Stop)
+
+지금 이 저장소의 주 프로젝트는 [`temporary-stop/`](temporary-stop/)이다. 취업 준비로 지친 청년들이 익명의 픽셀 아바타로 모여 잠시 쉬어 가는 2D 탑다운 웹 공간이다 (React + Phaser 3 / Node.js + Express + Socket.IO / SQLite).
+
+실행 방법, 테스트, 배포는 [temporary-stop/README.md](temporary-stop/README.md)에, 설계 문서와 구현 노트는 [temporary-stop/docs/](temporary-stop/docs/)에 있다.
+
+아래는 이전에 만든 음식 추천 페이지(`index.html`, 루트에 그대로 남겨 둠)에 대한 설명이다.
+
+---
+
+## 이전 프로젝트: 오늘 뭐 먹지
 
 끼니마다 뭘 먹을지 골라 주는 개인용 음식 추천 페이지. `index.html` 한 파일로 되어 있다.
 
