@@ -186,6 +186,21 @@ await check('같은 사람이 새 창으로 들어오면 먼저 연 창은 쉬�
   ok(players === 1, `B에게는 A가 한 명만 보인다 (${players})`);
   await A.screenshot({ path: join(out, 'e2e-7-replaced.png') });
   await A2.screenshot({ path: join(out, 'e2e-8-world.png') });
+  A = A2;
+});
+
+await check('한글 입력 상태(윈도우 IME, keyCode 229)에서도 WASD·숫자키가 먹는다', async () => {
+  const cdp = await A.context().newCDPSession(A);
+  const press = (type, code, key, vk) => cdp.send('Input.dispatchKeyEvent', { type, code, key, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
+  const x0 = (await self(A)).x;
+  await press('rawKeyDown', 'KeyA', 'Process', 229);
+  await A.waitForTimeout(1200);
+  await press('keyUp', 'KeyA', 'ㅁ', 65);
+  await until(A, (x) => window.__stop.self.x < x - 10, x0);
+  await A.evaluate(() => { window.__sent = 0; const orig = window.__stop.emote.bind(window.__stop); window.__stop.emote = (k, id) => { window.__sent++; return orig(k, id); }; });
+  await press('rawKeyDown', 'Digit3', 'Process', 229);
+  await press('keyUp', 'Digit3', '3', 51);
+  await until(A, () => window.__sent === 1);
 });
 
 await check('콘솔 오류가 없다', async () => { ok(errors.length === 0, errors.join(' | ')); });

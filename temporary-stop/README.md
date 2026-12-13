@@ -18,7 +18,17 @@ React 19 + Phaser 3 (화면), Node.js + Express 5 + Socket.IO 4 (서버), SQLite
 
 ## 내 컴퓨터에서 실행
 
-Node.js 22.5 이상이 필요하다.
+Node.js 22.5 이상이 필요하다 (https://nodejs.org 의 LTS 버전이면 된다). Windows, macOS, Linux 모두 같다.
+
+### Windows에서 가장 쉬운 방법
+
+`temporary-stop` 폴더의 `windows-start.bat`을 더블클릭한다. 패키지 설치, 화면 빌드, 서버 실행을 차례로 하고 브라우저에서 http://localhost:3000 을 열어 준다. 창을 닫으면 서버가 꺼진다.
+
+처음 실행하면 Windows 방화벽이 Node.js의 네트워크 접근을 물어본다. 같은 와이파이의 친구도 들어오게 하려면 "개인 네트워크"를 허용한다.
+
+### 터미널로 실행 (Windows PowerShell, 명령 프롬프트, macOS·Linux 터미널)
+
+명령을 한 줄씩 실행한다. Windows에 기본으로 들어 있는 PowerShell 5.1은 `&&`로 명령을 잇지 못하니 나눠서 입력한다.
 
 ```bash
 cd temporary-stop
@@ -46,7 +56,12 @@ npm run build
 npm start
 ```
 
-http://localhost:3000 을 연다. 같은 와이파이의 친구는 `http://<내 컴퓨터 IP>:3000` 으로 들어올 수 있다.
+http://localhost:3000 을 연다. 같은 와이파이의 친구는 `http://<내 컴퓨터 IP>:3000` 으로 들어올 수 있다 (Windows에서는 `ipconfig`의 IPv4 주소).
+
+### 들어오는 쪽 (참여하는 사람)
+
+설치할 것은 없다. Windows·macOS의 Chrome, Edge, Firefox, Safari 최신 버전에서 주소만 열면 된다.
+키는 글자가 아니라 키보드 위치로 읽어서, 한글 입력 상태(한/영)여도 WASD·E·숫자키가 그대로 먹는다.
 
 ## 테스트
 
@@ -56,10 +71,14 @@ http://localhost:3000 을 연다. 같은 와이파이의 친구는 `http://<내 
 npm test
 ```
 
-브라우저 두 개로 하는 통합 테스트 (Playwright와 Chromium 필요, 화면은 `test-results/`에 저장):
+브라우저 두 개로 하는 통합 테스트 (Playwright와 Chromium 필요, 화면은 `test-results/`에 저장). 먼저 빌드한 뒤 실행한다:
 
 ```bash
-npm run build && npm run e2e
+npm run build
+```
+
+```bash
+npm run e2e
 ```
 
 ## 설정 (환경 변수)

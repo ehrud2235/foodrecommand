@@ -11,7 +11,8 @@ temporary-stop/
 │  ├─ constants.js    이벤트 이름, 상태 기계, 상황·표현·응원 목록, 아바타 선택지, 제한값
 │  └─ map.js          마을 타일, 오브젝트, 충돌 판정(canStand, pathClear, slide)
 ├─ server/
-│  ├─ index.js        Express(세션 발급, 정적 파일) + Socket.IO 진입점, startServer()
+│  ├─ start.js        실행 진입점 (Node 버전 확인 후 startServer 호출)
+│  ├─ index.js        Express(세션 발급, 정적 파일) + Socket.IO, startServer()
 │  ├─ world.js        방, 사용자 상태 기계, 이동 검증, 상호작용, 차단·신고, 빈도 제한
 │  └─ db.js           SQLite 저장소 (Node 내장 node:sqlite)
 ├─ client/
@@ -20,7 +21,7 @@ temporary-stop/
 │     ├─ session.js   서버 연결, 익명 세션, 월드 상태. 화면과 게임은 이것만 구독한다
 │     ├─ App.jsx      화면 흐름: 첫 화면 → 아바타·상황 → 마을 → 떠난 뒤 인사
 │     ├─ ui/          React 화면 (Landing, Maker, World, Hud, Screens, Avatar)
-│     └─ game/        Phaser 장면(WorldScene), 코드로 그린 픽셀 아트(art.js)
+│     └─ game/        Phaser 장면(WorldScene), 코드로 그린 픽셀 아트(art.js), 키 입력(keys.js)
 ├─ test/
 │  ├─ server.test.js  서버 통합 테스트 (TC-01~TC-09, 예외 상황, 차단·신고, 규모)
 │  └─ e2e.mjs         브라우저 두 개로 하는 통합 테스트 (Client → Server → Other Client)
@@ -108,6 +109,7 @@ temporary-stop/
 
 - 보조 이벤트를 더했다 (3절 표의 "추가").
 - DB는 설계대로 SQLite지만, 별도 네이티브 모듈 없이 Node 22.5+에 들어 있는 `node:sqlite`를 쓴다. 그래서 Node 22.5 이상이 필요하다. 실행할 때 실험 기능 경고가 한 줄 나올 수 있다.
+- 키보드는 Phaser 키 입력 대신 `client/src/game/keys.js`가 물리 키 위치(`KeyboardEvent.code`)로 읽는다. Windows에서 한글 입력 상태면 글자 키가 `Process`(keyCode 229)로 들어와 WASD·E가 먹지 않기 때문이다. 숫자 1~8도 같은 방식으로 읽는다.
 - 픽셀 아트(타일, 캐릭터, 사물, 표현 아이콘)는 이미지 파일 없이 모두 코드로 그린다. 글꼴은 갈무리(Galmuri, OFL-1.1)를 쓴다.
 - Phase 6 중 배경음악·환경음은 아직 없다. 반응형은 좁은 화면에서 패널이 겹치지 않을 정도만 맞췄다 (PC 우선).
 - "부적절한 문구 및 개인정보 노출 제한"은 자유 입력을 아예 두지 않는 방식으로 해결했다.
@@ -116,4 +118,4 @@ temporary-stop/
 ## 8. 검증
 
 - `npm test`: 서버 통합 테스트 24개. 설계 문서 07의 TC-01~TC-09, 예외 상황 6가지(연결 끊김, 빠른 키 반복, 중복 입장, 같은 오브젝트 동시 사용, 잘못된 위치, 비정상 이벤트 반복), 차단·신고, 20명 동시 이동 전달, 30명 방 나누기, 세션 발급 빈도 제한.
-- `npm run e2e`: 실제 브라우저 두 개로 입장 → 아바타 → 이동 → 충돌 → 앉기 → 표현·응원 → 상황 바꾸기 → 신고 창·차단 → 연결 끊김 복구 → 퇴장 → 중복 창 정리까지 13단계. 화면은 `test-results/`에 남는다.
+- `npm run e2e`: 실제 브라우저 두 개로 입장 → 아바타 → 이동 → 충돌 → 앉기 → 표현·응원 → 상황 바꾸기 → 신고 창·차단 → 연결 끊김 복구 → 퇴장 → 중복 창 정리 → 한글 입력 상태 키 입력까지 14단계. 화면은 `test-results/`에 남는다.

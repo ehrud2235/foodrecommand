@@ -12,7 +12,7 @@ export function startGame(parent, overlay, session) {
     banner: false,
     audio: { noAudio: true },
     scale: { mode: Phaser.Scale.RESIZE, width: parent.clientWidth || 800, height: parent.clientHeight || 600 },
-    input: { keyboard: { target: window } },
+    input: { keyboard: false }, // 키보드는 keys.js가 물리 키 위치로 직접 읽는다
     disableContextMenu: true,
   });
   game.scene.add('world', WorldScene, true, { session, overlay });

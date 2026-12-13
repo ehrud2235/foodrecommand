@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import { TILE, SPEED, ST, CHEERS, statusLabel } from '../../../shared/constants.js';
 import { OBJECTS, WORLD_W, WORLD_H, TILES, MAP_W, MAP_H, slide, nearestObject } from '../../../shared/map.js';
 import { registerTextures, ensureCharacter, frameIndex, LANTERN_SPOTS } from './art.js';
+import { createKeys } from './keys.js';
 
 export const ACTION_LABEL = {
   bench: '벤치에 앉기', mat: '방석에 앉기', table: '테라스 의자에 앉기', shelter: '정류장 의자에 앉기',
@@ -88,8 +89,7 @@ export class WorldScene extends Phaser.Scene {
     this.overlay.appendChild(this.hintEl);
 
     // 키보드
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,SPACE');
-    this.game.events.on('blur', this.onBlur, this);
+    this.keys = createKeys();
 
     // 카메라
     const cam = this.cameras.main;
@@ -125,12 +125,10 @@ export class WorldScene extends Phaser.Scene {
     for (const off of this.offs) off();
     this.offs = [];
     this.game.events.off('postrender', this.positionDom, this);
-    this.game.events.off('blur', this.onBlur, this);
+    this.keys?.destroy();
     for (const P of this.players.values()) P.el.remove();
     this.hintEl?.remove();
   }
-
-  onBlur() { this.input.keyboard?.resetKeys(); }
 
   fitZoom() {
     const w = this.scale.width, h = this.scale.height;
@@ -401,13 +399,10 @@ export class WorldScene extends Phaser.Scene {
     const dt = Math.min(delta, 100) / 1000;
     const S = this.session;
     const me = this.me;
-    const K = this.keys;
 
     if (me && S.self) {
-      const left = K.A.isDown || K.LEFT.isDown, right = K.D.isDown || K.RIGHT.isDown;
-      const up = K.W.isDown || K.UP.isDown, down = K.S.isDown || K.DOWN.isDown;
-      const ix = (right ? 1 : 0) - (left ? 1 : 0), iy = (down ? 1 : 0) - (up ? 1 : 0);
-      const interact = Phaser.Input.Keyboard.JustDown(K.E) || Phaser.Input.Keyboard.JustDown(K.SPACE);
+      const { ix, iy } = this.keys.axis();
+      const interact = this.keys.takeAction();
 
       if (S.state === ST.INTERACTING) {
         if ((ix || iy || interact) && !this.busy) this.standUp();

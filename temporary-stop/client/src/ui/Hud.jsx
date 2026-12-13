@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EMOTES, CHEERS, REPORT_REASONS, LIMITS, ST, statusLabel } from '../../../shared/constants.js';
 import { iconDataUrl } from '../game/art.js';
+import { digitOf } from '../game/keys.js';
 import Avatar from './Avatar.jsx';
 import { AvatarEditor, StatusPicker } from './Maker.jsx';
 
@@ -67,7 +68,7 @@ export default function Hud({ session, onLeave }) {
     const onKey = (e) => {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target instanceof HTMLInputElement && e.target.type !== 'radio' && e.target.type !== 'checkbox') return;
-      const n = Number(e.key);
+      const n = digitOf(e);
       if (n >= 1 && n <= EMOTES.length) { send('emote', EMOTES[n - 1].id); }
       if (e.key === 'Escape') { setPanel(null); setCheers(false); setReportFor(null); setDialog(null); }
     };

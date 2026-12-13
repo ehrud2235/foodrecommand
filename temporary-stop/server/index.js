@@ -81,10 +81,3 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, hos
     },
   };
 }
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const s = await startServer();
-  const stop = async () => { await s.close(); process.exit(0); };
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
-}
