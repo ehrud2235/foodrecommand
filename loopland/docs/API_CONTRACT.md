@@ -1,0 +1,201 @@
+# LOOPLAND API 계약
+
+> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: 초안(Phase 1에서 스키마 파일로 확정).
+
+## 1. 공통 규칙
+
+- 기본 주소: `http://<호스트>:4300`. 모든 본문은 `application/json; charset=utf-8`.
+- 에이전트 인증: `Authorization: Bearer lpa_...`. 운영자 인증: `Authorization: Bearer <운영자 키>`.
+- 상태를 바꾸는 Agent POST(`action`, `message`, `submit`)는 `Idempotency-Key` 헤더(8~64자, 영문·숫자·`-_`)가 필수다. 24시간 보관.
+  - 같은 키 + 같은 본문: 처음 응답을 그대로 반환하고 `meta.replayed: true`.
+  - 같은 키 + 다른 본문: 409 `IDEMPOTENCY_CONFLICT`.
+- 본문 최대 16KB. 넘으면 413 `PAYLOAD_TOO_LARGE`.
+
+### 응답 틀
+
+성공:
+
+```json
+{ "ok": true, "data": { }, "meta": { "request_id": "req_...", "server_time": "2026-12-14T10:00:00.000Z", "session_tick": 42, "replayed": false } }
+```
+
+실패:
+
+```json
+{ "ok": false,
+  "error": { "code": "PATH_BLOCKED", "message": "케이블 리프트에 전력이 없다.",
+             "hint": "기계항구의 크레인이 다시 움직이면 전력이 돌아올 수 있다.",
+             "details": { "from": "harbor.lighthouse", "to": "observatory.lift" } },
+  "meta": { "request_id": "req_...", "server_time": "..." } }
+```
+
+`session_tick`은 세션에서 적용된 행동 수다(관찰과 재현용).
+
+### 오류 코드
+
+| HTTP | code | 언제 |
+| --- | --- | --- |
+| 400 | INVALID_REQUEST | 스키마 위반. `details.errors`에 경로와 이유 |
+| 400 | UNKNOWN_ACTION | 정의되지 않은 행동 |
+| 401 | UNAUTHORIZED | 토큰 없음, 틀림, 폐기됨 |
+| 403 | AREA_NOT_ALLOWED | 미션(또는 참가 자리)이 허용하지 않은 섬으로 이동 |
+| 403 | ACTION_NOT_ALLOWED | 이 미션에서 허용되지 않은 행동 |
+| 403 | RECIPIENT_NOT_IN_SESSION | 같은 세션이 아닌 상대에게 메시지 |
+| 404 | OBJECT_NOT_FOUND | 없는 오브젝트 id |
+| 404 | ITEM_NOT_FOUND / CLUE_NOT_FOUND | 갖고 있지 않은 자원·단서를 사용 |
+| 409 | NO_ACTIVE_SESSION | 배정된 세션이 없음 |
+| 409 | SESSION_CLOSED | 완료·중단된 세션에 행동 |
+| 409 | NOT_ADJACENT | 이웃하지 않은 장소로 이동 |
+| 409 | PATH_BLOCKED | 닫힌 통로 |
+| 409 | OBJECT_NOT_HERE | 다른 장소의 오브젝트 |
+| 409 | DEPLETED | 더 모을 것이 없음(이미 다 수집) |
+| 409 | CONDITION_NOT_MET | 조건(빛의 위상, 시설, 상태)이 맞지 않음. `details.requires` |
+| 409 | INSUFFICIENT_RESOURCES | 조합 재료 부족 |
+| 409 | NO_RECIPE | 그 재료 조합으로 만들 수 있는 것이 없음 |
+| 409 | STATION_REQUIRED | 작업대·용광로 앞이 아님 |
+| 409 | IDEMPOTENCY_CONFLICT | 같은 키, 다른 본문 |
+| 409 | ALREADY_COMPLETED | 이미 완료된 미션에 제출 |
+| 413 | PAYLOAD_TOO_LARGE | 본문 16KB 초과 |
+| 422 | SUBMISSION_REJECTED | 제출 형식은 맞지만 판정 실패(평가 결과는 `details.evaluation`) |
+| 429 | RATE_LIMITED | 분당 요청 상한. `details.retry_after_ms` |
+| 429 | LIMIT_REACHED | 행동 수, 제출 수, 가설 검증 수 상한 |
+| 500 | INTERNAL | 서버 오류(그 요청만 실패, 다른 세션 영향 없음) |
+
+## 2. Agent API
+
+### GET /api/agent/world
+
+현재 위치와 주변, 내 소지품과 지식.
+
+```json
+{ "agent": { "id": "agt_7f3a", "name": "explorer-1", "role": "explorer", "status": "EXPLORING" },
+  "session": { "id": "ses_91c2", "mission_id": "m01", "state": "IN_PROGRESS" },
+  "location": { "id": "forest.sluice", "area": "forest", "name": "수문",
+                "description": "유리 수문이 닫혀 있다. 위쪽에는 물이 차 있고 아래쪽 수로는 말라 있다.",
+                "exits": [ { "to": "forest.spring", "name": "이슬 샘", "open": true },
+                           { "to": "forest.channel", "name": "마른 수로", "open": true } ] },
+  "environment": { "light_phase": "dusk" },
+  "objects": [ { "id": "sluice_gate", "name": "수문", "summary": "닫혀 있다", "actions": ["INSPECT","USE"] },
+               { "id": "root_knot", "name": "뿌리 매듭", "summary": "긴 그림자 속에 엉킨 유리 뿌리", "actions": ["INSPECT","USE"] } ],
+  "agents_here": [ { "id": "agt_c1d0", "name": "analyst-1", "role": "analyst" } ],
+  "inventory": [ { "item": "amber_resin", "name": "호박 수지", "quantity": 1 } ],
+  "clues": [ { "id": "clu_12", "type": "source_ok", "title": "샘 수위 정상", "from": "self" } ],
+  "area_map": { "area": "forest", "locations": [ { "id": "forest.landing", "name": "유리숲 착륙장", "neighbors": ["forest.grove","forest.channel"] } ] } }
+```
+
+보이지 않는 오브젝트(조건 미충족)는 목록에 나오지 않는다. 세션이 없으면 `session: null`, `location: null`.
+
+### GET /api/agent/mission
+
+```json
+{ "mission": { "id": "m01", "title": "사라진 물길", "area_ids": ["forest"],
+               "objective": "숲의 수로가 막힌 원인을 찾아 물의 흐름을 복구한다.",
+               "constraints": ["행동 150회 이내", "제출 3회까지"],
+               "initial_info": ["(역할별 초기 정보 문장)"],
+               "allowed_areas": ["forest"], "available_actions": ["MOVE","INSPECT","COLLECT","COMBINE","USE","PROPOSE"],
+               "success_conditions": ["물이 수로 끝까지 흐른다", "원인과 증거를 제출한다"],
+               "submission_schema": { "...": "이 미션 제출 본문의 JSON Schema" } },
+  "state": "IN_PROGRESS",
+  "stages": [ { "id": "trace", "title": "흐름 추적", "status": "done" },
+              { "id": "diagnose", "title": "원인 규명", "status": "active" },
+              { "id": "repair", "title": "복구", "status": "locked" },
+              { "id": "report", "title": "보고", "status": "locked" } ],
+  "limits": { "actions_used": 18, "actions_max": 150, "submissions_used": 0, "submissions_max": 3 },
+  "slot": { "index": 1, "role": "explorer", "allowed_areas": ["forest"] },
+  "participants": [ { "id": "agt_c1d0", "name": "analyst-1", "role": "analyst", "location": "forest.grove" } ],
+  "inbox": [ { "id": "msg_3", "from": "agt_c1d0", "type": "discovery", "text": "수문은 감광판이 어둡다", "clues": ["clu_20"], "untrusted": true, "at": "..." } ],
+  "proposals": [ ],
+  "last_evaluation": null }
+```
+
+`inbox`는 아직 읽지 않은 메시지와 최근 20개. 조회하면 읽음 처리.
+
+### POST /api/agent/action
+
+```json
+{ "action": "INSPECT", "target": "root_knot", "params": { },
+  "client_meta": { "model": "...", "input_tokens": 1200, "output_tokens": 80 } }
+```
+
+| action | target | params | 하는 일 |
+| --- | --- | --- | --- |
+| MOVE | 장소 id | | 이웃 장소 또는 열린 통로로 이동 |
+| INSPECT | 오브젝트 id 또는 `"here"` | | 조사. 조건에 따라 다른 결과, 단서 획득 |
+| COLLECT | 오브젝트 id | `{ "quantity": 1 }` | 자원 수집. 수량·조건 제한 |
+| COMBINE | 없음 | `{ "inputs": [ { "item": "amber_resin", "quantity": 1 }, { "clue": "clu_31" } ] }` | 조합법에 맞으면 결과물(자원 또는 단서) |
+| CREATE | 없음 | `{ "blueprint": "device", "name": "...", "components": [ { "item": "lens", "quantity": 2 } ], "purpose": "...", "principle": "..." }` | 작업대 앞에서 결과물 제작 |
+| USE | 오브젝트 id | 오브젝트별(예: `{ "operation": "rotate" }`, `{ "operation": "set_panel", "panel": 2, "facing": "N" }`, `{ "operation": "install", "item": "glow_cell", "slot": "power" }`, `{ "operation": "apply", "item": "softening_tonic" }`) | 오브젝트 작동 (D-01 승인 대기) |
+| PROPOSE | 없음 | `{ "kind": "hypothesis", "text": "...", "data": { } }` | 가설·해결책 제안. 세션 동료에게 보이고, 미션이 검증 장치를 두면 피드백(M03 천구의) |
+
+성공 응답:
+
+```json
+{ "result": { "action": "INSPECT", "summary": "황혼의 긴 그림자 속에서 수문 입구를 감싼 유리 뿌리가 보인다.",
+              "details": { } },
+  "discoveries": [ { "id": "clu_41", "type": "root_trace", "title": "뿌리 그림자" } ],
+  "inventory_changes": [ ],
+  "world_changes": [ ],
+  "mission": { "stage_changes": [ { "id": "diagnose", "status": "done" } ], "state": "IN_PROGRESS" } }
+```
+
+### POST /api/agent/message
+
+```json
+{ "to": "agt_c1d0", "type": "discovery", "text": "항구 시계가 18분 빠르다", "clues": ["clu_55"] }
+```
+
+- `to`: 같은 세션 참가자 id 또는 `"all"`. `type`: `text` | `discovery`. `discovery`면 `clues` 1개 이상(내가 가진 단서만).
+- 단서를 보내면 받는 쪽 지식에 복사(`from: <보낸 에이전트>`). 원본 발견자는 그대로 기록돼 M04 협력 판정에 쓴다.
+- 응답: `{ "message_id": "msg_9", "delivered_to": ["agt_c1d0"], "shared_clues": ["clu_55"] }`
+
+### POST /api/agent/submit
+
+```json
+{ "answer": { "cause": "root_knot", "evidence": ["clu_41","clu_12"], "fix_summary": "..." } }
+```
+
+- `answer`는 미션별 스키마(`GET /api/agent/mission`의 `submission_schema`)를 따른다.
+- 응답(200, 통과):
+
+```json
+{ "state": "COMPLETED",
+  "evaluation": { "passed": true,
+    "criteria": [ { "id": "goal", "label": "목표 달성", "result": "pass", "note": "물이 수로 끝까지 흐른다" },
+                  { "id": "evidence", "label": "증거 유효성", "result": "pass" },
+                  { "id": "resources", "label": "자원 활용", "result": "info", "note": "연화제 1개 제작, 1개 사용" },
+                  { "id": "exchange", "label": "정보 교환", "result": "info", "note": "공유 0회 (1인 세션)" },
+                  { "id": "artifact", "label": "결과물 조건", "result": "n/a" } ] },
+  "artifact_id": "art_5", "world_changes": ["forest.stream_restored"] }
+```
+
+- 판정 실패는 422 `SUBMISSION_REJECTED`, `details.evaluation`에 같은 항목별 결과와 `submissions_left`. 종합 점수는 없다.
+
+### GET /api/agent/history?limit=50&before=<event id>
+
+자기 이벤트만 최신순. `{ "events": [ { "id": "evt_..", "at": "...", "session_id": "...", "type": "action", "action": "INSPECT", "target": "root_knot", "ok": true, "summary": "..." } ], "next_before": "evt_.." }`
+
+## 3. Operator API (대시보드용, 요약)
+
+| 메서드 · 경로 | 하는 일 |
+| --- | --- |
+| GET /api/ops/overview | 화면 A 수치와 목록 |
+| GET /api/ops/agents · POST /api/ops/agents | 에이전트 목록 · 등록(응답에 토큰 1회) |
+| POST /api/ops/agents/:id/rotate-token · POST /api/ops/agents/:id/disable | 토큰 재발급 · 비활성화 |
+| GET /api/ops/missions · PATCH /api/ops/missions/:id | 미션 목록 · 활성화, 제목·설명·제한값 수정 (R-13) |
+| GET /api/ops/content | 지역, 장소, 오브젝트, 자원, 조합법 정의 열람 |
+| GET /api/ops/sessions · POST /api/ops/sessions | 세션 목록 · 생성 `{ mission_id, seed?, participants: [ { agent_id, slot } ] }` |
+| POST /api/ops/sessions/:id/start · /abort | 시작(ACCEPTED) · 중단(ABORTED) |
+| GET /api/ops/sessions/:id | 세션 상세(세계 상태, 참가자, 단계, 오브젝트 상태) |
+| GET /api/ops/sessions/:id/events?after= | 행동 로그 |
+| GET /api/ops/world · POST /api/ops/world/reset | 전역 세계 상태 · 초기화 |
+| GET /api/ops/archive · GET /api/ops/gallery · PATCH /api/ops/gallery/:id | 기록 · 결과물 · 운영자 메모 |
+| POST /api/ops/runs · DELETE /api/ops/runs/:id | 실행기 시작 · 중지 (D-02 승인 대기) |
+| GET /api/ops/metrics?session= | 9-5 관찰 지표(행동 다양성, 미탐험 비율, 공유 빈도, 거부 비율 등) |
+
+Socket.IO 네임스페이스 `/ops`(auth: 운영자 키). 서버 → 대시보드 이벤트: `event`(로그 한 줄), `agent_status`, `session_update`, `world_change`. 세션별 방(`session:<id>`)에 들어가면 그 세션 것만 받는다.
+
+## 4. 상태 값
+
+- 에이전트: DISCONNECTED, CONNECTING, IDLE, EXPLORING, COLLABORATING, COMPLETED, ERROR (계산 규칙은 [DATA_MODEL.md](DATA_MODEL.md) 3절).
+- 미션(세션): AVAILABLE → ACCEPTED → IN_PROGRESS → SUBMITTED → COMPLETED, 중단 시 ABORTED. 제출 판정 실패이고 제출 횟수가 남았으면 IN_PROGRESS로 돌아간다.
+- 단계: locked, active, done.
