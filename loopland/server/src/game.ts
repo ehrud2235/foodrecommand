@@ -245,7 +245,7 @@ export class Game {
         return { id: oa.agent_id, name: oa.display_name, role: p.role, location: p.location_id, status: this.agents.effectiveStatus(oa) };
       }),
       inbox: this.inbox(session.session_id, agentId),
-      proposals: ((this.world.session(session.session_id).proposals as Proposal[] | undefined) ?? []).map((p) => ({
+      proposals: ((this.world.session(session.session_id).proposals as Proposal[] | undefined) ?? []).map(({ internal: _internal, ...p }) => ({
         ...p, mine: p.agent_id === agentId, ...(p.agent_id !== agentId ? { untrusted: true } : {}),
       })),
       last_evaluation: this.world.session(session.session_id).last_evaluation ?? null,

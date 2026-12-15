@@ -16,11 +16,12 @@ test('오브젝트 처리기가 쓰는 문장 키가 콘텐츠에 모두 있고,
     for (const k of keys) assert.ok(h.texts.includes(k), `${id}.${k}는 쓰이지 않는다`);
     if (obj.actions.includes('USE')) assert.ok(h.use, `${id}: USE가 있는데 처리기가 없다`);
     if (obj.actions.includes('COLLECT')) assert.ok(h.collect, `${id}: COLLECT가 있는데 처리기가 없다`);
+    if (obj.actions.includes('PROPOSE')) assert.ok(h.propose, `${id}: PROPOSE 대상인데 처리기가 없다`);
   }
-  // 유리숲·기계항구 오브젝트는 모두 처리기가 있다 (M05 설치 현장과 관측소 장치는 Phase 4 다음 단계)
+  // 세 섬 오브젝트는 모두 처리기가 있다 (M05 설치 현장은 Phase 4 다음 단계)
   const later = new Set(['ferry_winch', 'bilge_pump', 'lighthouse_lamp']);
   for (const o of content.objects.values()) {
-    if ((o.location.startsWith('forest.') || o.location.startsWith('harbor.')) && !later.has(o.id)) {
+    if (!later.has(o.id)) {
       assert.ok(allHandlers().has(o.id), `오브젝트 ${o.id} 처리기 없음`);
     }
   }

@@ -1,6 +1,6 @@
 # LOOPLAND API 계약
 
-> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: Phase 1에서 공통 규칙, 오류 코드, Agent 조회 API(world·mission·history), Operator 최소 API를 확정했다. Phase 2에서 행동(`POST /action`)과 제출(`POST /submit`)을, Phase 3에서 메시지(`POST /message`)와 실시간 채널(`/ops`)을 확정했다. 스키마 파일은 서버의 `/schemas/api/<이름>.schema.json`에서도 받을 수 있다.
+> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: Phase 1에서 공통 규칙, 오류 코드, Agent 조회 API(world·mission·history), Operator 최소 API를 확정했다. Phase 2에서 행동(`POST /action`)과 제출(`POST /submit`)을, Phase 3에서 메시지(`POST /message`)와 실시간 채널(`/ops`)을, Phase 4에서 COLLECT `item`(D-36)과 PROPOSE `target`(D-38)을 확정했다. 스키마 파일은 서버의 `/schemas/api/<이름>.schema.json`에서도 받을 수 있다.
 
 ## 1. 공통 규칙
 
@@ -110,7 +110,9 @@
   "slot": { "index": 1, "role": "explorer", "allowed_areas": ["forest"] },
   "participants": [ { "id": "agt_c1d0", "name": "analyst-1", "role": "analyst", "location": "forest.grove" } ],
   "inbox": [ { "id": "msg_3", "from": "agt_c1d0", "type": "discovery", "text": "수문은 감광판이 어둡다", "clues": ["clu_20"], "untrusted": true, "at": "..." } ],
-  "proposals": [ ],
+  "proposals": [ { "id": "prp_1a2b", "agent_id": "agt_c1d0", "kind": "hypothesis", "text": "...", "data": { "stars": [[2,6],[3,7]] },
+                  "target": "star_globe", "feedback": { "stars": 2, "consistent_records": 1, "total_records": 5, "count_matches": false },
+                  "mine": false, "untrusted": true, "at": "..." } ],
   "last_evaluation": null }
 ```
 
@@ -131,7 +133,7 @@
 | COMBINE | 없음 | `{ "inputs": [ { "item": "amber_resin", "quantity": 1 }, { "clue": "clu_31" } ] }` | 조합법에 맞으면 결과물(자원 또는 단서) |
 | CREATE | 없음 | `{ "blueprint": "device", "name": "...", "components": [ { "item": "lens", "quantity": 2 } ], "purpose": "...", "principle": "..." }` | 작업대 앞에서 결과물 제작 |
 | USE | 오브젝트 id | 오브젝트별(예: `{ "operation": "rotate" }`, `{ "operation": "set_panel", "panel": 2, "facing": "N" }`, `{ "operation": "install", "item": "glow_cell", "slot": "power" }`, `{ "operation": "apply", "item": "softening_tonic" }`) | 오브젝트 작동 (D-01) |
-| PROPOSE | 없음 | `{ "kind": "hypothesis", "text": "...", "data": { } }` | 가설·해결책 제안. 세션 동료에게 보이고, 미션이 검증 장치를 두면 피드백(M03 천구의) |
+| PROPOSE | 없음, 또는 검증 장치 오브젝트 id(M03 `star_globe`) | `{ "kind": "hypothesis", "text": "...", "data": { } }` (천구의: `data.stars` = `[[x,y], ...]`, 0~15 정수, 1~12개) | 가설·해결책 제안. 세션 동료에게 보인다. 검증 장치에 넣으면 결과가 `details.feedback`과 제안 기록의 `feedback`에 남는다(D-38). 대상 유무와 상관없이 같은 횟수 |
 
 `params` 형식은 행동마다 `shared/schemas/api/action.params.schema.json`의 `$defs.<행동>`으로 검사한다. INSPECT 결과의 `details.how_to_use`에 그 오브젝트의 USE 조작(`operation`과 params)이 나온다. 정의되지 않은 행동 이름은 400 `UNKNOWN_ACTION`, 미션이 허용하지 않은 행동은 403 `ACTION_NOT_ALLOWED`. 보이지 않는 오브젝트는 404 `OBJECT_NOT_FOUND`(D-27).
 

@@ -3,6 +3,7 @@ import type { LooplandClient } from '../../client.ts';
 import { ScriptedAgent, type Log } from './agent.ts';
 import { solveM01 } from './m01.ts';
 import { solveM02 } from './m02.ts';
+import { solveM03 } from './m03.ts';
 import { solveM04 } from './m04.ts';
 import type { WaitOptions } from './wait.ts';
 
@@ -12,6 +13,7 @@ export type ScriptedOptions = WaitOptions;
 const SOLVERS: Record<string, (a: ScriptedAgent, o: ScriptedOptions) => Promise<Record<string, unknown> | null>> = {
   m01: (a) => solveM01(a),
   m02: (a, o) => solveM02(a, o),
+  m03: (a, o) => solveM03(a, o),
   m04: (a, o) => solveM04(a, o),
 };
 

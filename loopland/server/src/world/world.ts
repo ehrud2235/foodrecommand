@@ -10,6 +10,8 @@ export interface GlobalState {
   flags: string[];
   chronicle: { flag: string; mission_id: string; session_id: string; at: string; note: string }[];
   memorial?: Record<string, unknown> | null;
+  /** M03 통과 기록(별자리 명판이 이전 발견으로 보여 줌) */
+  constellations?: { session_id: string; at: string; shape: string; name: string; stars: [number, number][]; names: string[] }[];
 }
 
 export interface SessionWorld {

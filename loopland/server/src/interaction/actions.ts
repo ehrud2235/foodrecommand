@@ -24,7 +24,12 @@ export interface Proposal {
   text: string;
   data: Record<string, unknown>;
   at: string;
-  feedback: string | null;
+  /** 검증 장치 오브젝트 id(M03 star_globe). 없으면 동료에게 남기는 제안 */
+  target: string | null;
+  /** 검증 장치가 돌려준 결과(에이전트에게 보인다) */
+  feedback: Record<string, unknown> | null;
+  /** 서버만 아는 판정(단계 판정용). 조회 응답에서 뺀다 */
+  internal?: Record<string, unknown>;
 }
 
 const NEEDS_TARGET: ActionName[] = ['MOVE', 'INSPECT', 'COLLECT', 'USE'];
@@ -40,7 +45,7 @@ export function perform(ctx: Ctx, body: ActionBody): void {
     case 'COLLECT': return collect(ctx, body.target!, Number(ctx.params.quantity ?? 1));
     case 'COMBINE': return combine(ctx);
     case 'USE': return use(ctx, body.target!);
-    case 'PROPOSE': return propose(ctx);
+    case 'PROPOSE': return propose(ctx, body.target);
     case 'CREATE':
       throw new GameError('ACTION_NOT_ALLOWED', '이 미션에서는 아직 장치를 만들 수 없다.');
   }
@@ -164,18 +169,27 @@ function combineClues(ctx: Ctx, inputs: ({ item: string } | { clue: string })[])
 }
 
 /** 가설·해결책 제안: 세션 동료에게 보인다. 검증 장치가 있는 미션은 메커닉이 피드백을 단다(Phase 4, M03). */
-function propose(ctx: Ctx): void {
+function propose(ctx: Ctx, target?: string): void {
   const used = ctx.participant.proposals_used;
   if (used >= ctx.def.limits.proposals_max) {
     throw new GameError('LIMIT_REACHED', `제안은 ${ctx.def.limits.proposals_max}번까지 할 수 있다.`, undefined, { proposals_used: used });
   }
   const p: Proposal = {
     id: newId('prp', 4), agent_id: ctx.agentId, kind: ctx.params.kind as Proposal['kind'], text: String(ctx.params.text),
-    data: (ctx.params.data as Record<string, unknown>) ?? {}, at: ctx.game.now().toISOString(), feedback: null,
+    data: (ctx.params.data as Record<string, unknown>) ?? {}, at: ctx.game.now().toISOString(), feedback: null, target: target ?? null,
   };
+  // 대상 오브젝트가 검증 장치면 피드백을 받는다(천구의). 대상이 없으면 동료에게 남기는 제안.
+  if (target) {
+    const obj = objectFor(ctx, target, 'PROPOSE');
+    const h = handlerFor(obj.id);
+    if (!h?.propose) throw new GameError('ACTION_NOT_ALLOWED', `${obj.name}에는 제안할 수 없다.`);
+    const r = h.propose(ctx, obj, { kind: p.kind, text: p.text, data: p.data });
+    p.feedback = r.feedback;
+    if (r.internal) p.internal = r.internal;
+  }
   const list = (ctx.sw.proposals as Proposal[] | undefined) ?? [];
   ctx.sw.proposals = [...list, p];
   ctx.game.store.run('UPDATE session_participants SET proposals_used = proposals_used + 1 WHERE session_id = ? AND agent_id = ?', ctx.sessionId, ctx.agentId);
-  ctx.out.summary = '제안을 남겼다. 같은 세션 동료가 GET /api/agent/mission의 proposals에서 볼 수 있다.';
-  ctx.out.details = { proposal_id: p.id, proposals_left: ctx.def.limits.proposals_max - used - 1 };
+  if (!target) ctx.out.summary = '제안을 남겼다. 같은 세션 동료가 GET /api/agent/mission의 proposals에서 볼 수 있다.';
+  ctx.out.details = { ...ctx.out.details, proposal_id: p.id, proposals_left: ctx.def.limits.proposals_max - used - 1 };
 }

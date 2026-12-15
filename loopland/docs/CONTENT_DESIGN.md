@@ -143,6 +143,7 @@
 | sky_gap | 하늘의 빈자리 | great_telescope | M03 |
 | star_count | 별의 수 | constellation_plaque | M03 |
 | cracked_lens_year | 렌즈가 깨진 해 | observer_logbook | M03 |
+| star_record | 별 기록 | record_cabinet (조각과 함께) | M03 (해마다 하나, D-39) |
 | gust_record | 돌풍 기록 | observer_logbook | M04 |
 | bell_time | 멈춘 종 시각 | silent_bell | M04 |
 | harbor_departure | 출항 기록 | harbor_ledger | M04 |
@@ -246,6 +247,12 @@
 - 제출: `{ stars: [[x,y], ...], excluded_year: 숫자, evidence: [단서 id] }`
 - 평가: 목표(별 위치 정확히 일치), 증거(오염 해 근거 포함), 가설 검증 사용 여부, 정보 교환.
 - 세계 변화: `observatory.constellation_restored`. 대시보드 하늘에 별자리가 그려지고 별계단(관측소 ↔ 유리숲)이 열린다. 명판에 이전 발견이 남는다.
+- 구현 세부 (Phase 4, D-38~D-40):
+  - 격자 16×16, 빈자리 8×8. 정상 기록은 저마다 별 1~2개가 빠져 있어 하나만으로는 풀 수 없고, 넷을 합쳐야 진짜 모양이 된다. 오염 기록은 별 하나가 한 칸 밀려 있다.
+  - 캐비닛 COLLECT(수량만큼, 해 순서대로)는 조각(자원)과 별 기록 단서를 함께 준다. 단서라서 메시지로 나눌 수 있다.
+  - 천구의: `PROPOSE` target `star_globe`, `data.stars`. 응답은 "기록 k/5개와 모순 없음, 별 개수가 명판과 같다/다르다"만. 어느 기록과 어긋나는지는 알려 주지 않는다. 정상 기록을 합친 가설은 4/5, 모든 기록을 합친 가설은 5/5지만 개수가 하나 많다.
+  - 통과하면 전역 기록에 별자리(모양, 이름, 좌표, 참가자)가 쌓이고 명판 조사 결과에 가장 최근 것이 붙는다.
+  - 스크립트 에이전트 완주: 모양 6가지 모두, 행동 9 안팎 (CLOUD). 별계단 통로는 M02 리프트와 같은 이유(유리숲과 관측소를 함께 허용하는 자리가 없음)로 지금 미션 구성에서는 건너는 미션이 없다.
 
 ### M04. 서로 다른 기록 — 정보 비대칭 협력형
 

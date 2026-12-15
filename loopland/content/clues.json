@@ -105,6 +105,14 @@
       ]
     },
     {
+      "id": "star_record",
+      "title": "별 기록",
+      "description": "한 해의 별 위치 기록(기록 조각에 새겨진 내용)",
+      "missions": [
+        "m03"
+      ]
+    },
+    {
       "id": "gust_record",
       "title": "돌풍 기록",
       "description": "관측소가 기록한 돌풍 시각",
