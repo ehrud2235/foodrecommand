@@ -152,7 +152,7 @@ export class SessionManager {
 
   private move(s: SessionRow, to: MissionState, extra: Partial<Pick<SessionRow, 'abort_reason' | 'started_at' | 'ended_at'>> = {}): void {
     if (!canTransition(s.state, to)) {
-      throw new GameError('SESSION_STATE', `세션 상태를 ${s.state}에서 ${to}(으)로 바꿀 수 없다.`, undefined, { from: s.state, to });
+      throw new GameError('SESSION_STATE', `세션 상태를 ${s.state}에서 ${to}로 바꿀 수 없다.`, undefined, { from: s.state, to });
     }
     this.store.run('UPDATE sessions SET state = ?, abort_reason = COALESCE(?, abort_reason), started_at = COALESCE(?, started_at), ended_at = COALESCE(?, ended_at) WHERE session_id = ?',
       to, extra.abort_reason ?? null, extra.started_at ?? null, extra.ended_at ?? null, s.session_id);

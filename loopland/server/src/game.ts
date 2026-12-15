@@ -7,6 +7,17 @@ import { MissionCatalog } from './mission/missions.ts';
 import { AgentRegistry, COLLAB_WINDOW_MS, type AgentRow } from './session/agents.ts';
 import { SessionManager, type ParticipantRow, type SessionRow } from './session/sessions.ts';
 import { GameError } from '../../shared/errors.ts';
+import { ACTIONS } from '../../shared/types.ts';
+import { check } from '../../shared/validate.ts';
+import { perform, type ActionBody, type Proposal } from './interaction/actions.ts';
+import { Ctx } from './interaction/kit.ts';
+import { advanceStages } from './mission/progress.ts';
+import './mission/mechanics/all.ts';
+
+/** 상태를 바꾸는 요청의 결과. ok가 false여도 변경은 커밋된다(제출 판정 실패 등). */
+export type WriteResult =
+  | { ok: true; status: number; data: Record<string, unknown>; tick: number | null }
+  | { ok: false; error: GameError; tick: number | null };
 
 export class Game {
   readonly logger: EventLogger;
@@ -25,6 +36,69 @@ export class Game {
       this.missions.sync();
       this.world.global();
     });
+  }
+
+  // ---------- 행동 ----------
+
+  /** POST /api/agent/action. 호출자가 트랜잭션을 연다. 거부는 GameError를 던진다(변경 없음). */
+  act(agentId: string, raw: unknown): WriteResult {
+    const a = raw as Record<string, unknown> | null;
+    if (a && typeof a === 'object' && typeof a.action === 'string' && !(ACTIONS as readonly string[]).includes(a.action)) {
+      throw new GameError('UNKNOWN_ACTION', `정의되지 않은 행동: ${a.action}`, `행동: ${ACTIONS.join(', ')}. 메시지와 제출은 /message, /submit.`, { allowed: ACTIONS });
+    }
+    const body = check<ActionBody & { client_meta?: Record<string, unknown> }>('api/action.request', raw);
+    const { session, participant } = this.sessions.requireOpen(agentId);
+    const def = this.missions.def(session.mission_id);
+    if (!def.available_actions.includes(body.action)) {
+      throw new GameError('ACTION_NOT_ALLOWED', `이 미션에서는 ${body.action}을 쓸 수 없다.`, `쓸 수 있는 행동: ${def.available_actions.join(', ')}`, { allowed: def.available_actions });
+    }
+    if (participant.actions_used >= def.limits.actions_max) {
+      throw new GameError('LIMIT_REACHED', `행동 ${def.limits.actions_max}회를 모두 썼다.`, '제출이나 메시지는 아직 보낼 수 있다.', { actions_used: participant.actions_used });
+    }
+    const ctx = new Ctx(this, session, participant, def, body.params ?? {});
+    perform(ctx, body);
+    ctx.save();
+    this.sessions.markInProgress(session);
+    const used = this.sessions.countAction(session.session_id, agentId);
+    const tick = this.sessions.bumpTick(session.session_id);
+    this.logger.log({
+      type: 'action', session_id: session.session_id, agent_id: agentId, action: body.action, target: body.target ?? null, ok: true,
+      summary: ctx.out.summary, tick,
+      payload: { params: body.params ?? {}, details: ctx.out.details, discoveries: ctx.out.discoveries, inventory_changes: ctx.out.inventory_changes, world_changes: ctx.out.world_changes, client_meta: body.client_meta ?? null, location: ctx.participant.location_id },
+    });
+    for (const w of ctx.out.world_changes) {
+      this.logger.log({ type: 'world_change', session_id: session.session_id, agent_id: agentId, ok: true, action: w.scope, target: w.key, summary: w.description, tick });
+    }
+    const stageChanges = advanceStages(this, session.session_id);
+    let state = this.sessions.get(session.session_id).state;
+    if (used >= def.limits.actions_max && this.sessions.participants(session.session_id).every((p) => p.actions_used >= def.limits.actions_max)) {
+      state = this.sessions.abort(session.session_id, '행동 수를 모두 썼다').state;
+    }
+    this.noteRequest(agentId, { ok: true, action: body.action });
+    return {
+      ok: true, status: 200, tick,
+      data: {
+        result: { action: body.action, target: body.target ?? null, summary: ctx.out.summary, details: ctx.out.details },
+        discoveries: ctx.out.discoveries,
+        inventory_changes: ctx.out.inventory_changes,
+        world_changes: ctx.out.world_changes,
+        mission: { state, stage_changes: stageChanges, actions_left: def.limits.actions_max - used },
+      },
+    };
+  }
+
+  /** 거부된 쓰기 요청 기록: 로그 한 줄과 연속 거부 수. 거부된 행동은 세션 상태를 바꾸지 않는다. */
+  recordReject(agentId: string, kind: 'action' | 'message' | 'submit', raw: unknown, err: GameError): void {
+    const b = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const cur = this.sessions.current(agentId);
+    this.logger.log({
+      type: kind, session_id: cur?.session.session_id ?? null, agent_id: agentId, ok: false, code: err.code,
+      action: kind === 'action' && typeof b.action === 'string' ? b.action.slice(0, 20) : kind.toUpperCase(),
+      target: typeof b.target === 'string' ? b.target.slice(0, 64) : null,
+      summary: err.message, payload: { hint: err.hint ?? null, details: err.details ?? null, params: b.params ?? null },
+      tick: cur?.session.tick ?? null,
+    });
+    this.noteRequest(agentId, { ok: false, action: typeof b.action === 'string' ? b.action.slice(0, 20) : kind.toUpperCase() });
   }
 
   // ---------- 조회 ----------
@@ -152,8 +226,10 @@ export class Game {
         return { id: oa.agent_id, name: oa.display_name, role: p.role, location: p.location_id, status: this.agents.effectiveStatus(oa) };
       }),
       inbox: this.inbox(session.session_id, agentId),
-      proposals: [],
-      last_evaluation: null,
+      proposals: ((this.world.session(session.session_id).proposals as Proposal[] | undefined) ?? []).map((p) => ({
+        ...p, mine: p.agent_id === agentId, ...(p.agent_id !== agentId ? { untrusted: true } : {}),
+      })),
+      last_evaluation: this.world.session(session.session_id).last_evaluation ?? null,
     };
   }
 

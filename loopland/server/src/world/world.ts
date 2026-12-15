@@ -4,6 +4,7 @@ import { LIGHT_PHASES } from '../../../shared/types.ts';
 import { GameError } from '../../../shared/errors.ts';
 import { json, type Store } from '../data/store.ts';
 import type { Content } from '../content/loader.ts';
+import { josa } from '../../../shared/korean.ts';
 
 export interface GlobalState {
   flags: string[];
@@ -140,7 +141,7 @@ export class WorldEngine {
     const target = this.location(to);
     const exit = this.exits(from, allowedAreas, global).find((e) => e.to === to);
     if (!exit) {
-      throw new GameError('NOT_ADJACENT', `${this.location(from).name}에서 ${target.name}(으)로 바로 갈 수 없다.`,
+      throw new GameError('NOT_ADJACENT', `${this.location(from).name}에서 ${josa(target.name, '으로')} 바로 갈 수 없다.`,
         '이웃한 장소로 한 칸씩 이동하라. location.exits를 보라.', { from, to });
     }
     if (!allowedAreas.includes(target.area)) {

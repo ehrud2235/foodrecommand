@@ -185,4 +185,4 @@ agents 1─N resources(owner) / discoveries(holder) / messages(sender)
 
 ## 4. 콘텐츠 파일 (코드와 분리)
 
-`content/areas.json`(섬, 장소, 통로, 좌표), `content/objects.json`(오브젝트 정의와 조사·수집·작동 규칙), `content/items.json`(자원·부품 정의와 장치 속성), `content/clues.json`, `content/recipes.json`, `content/missions/m01.json`~`m05.json`(설명, 단계, 제한, 제출 스키마, 변형 매개변수). 모두 `shared/schemas/content/`의 스키마로 서버 시작 때 검사하고, 틀리면 서버가 시작하지 않는다.
+`content/areas.json`(섬, 장소, 통로, 좌표), `content/objects.json`(오브젝트 정의, 처음 상태, 보이는 조건, 행동 결과 문장 `texts`. 판정 규칙은 코드 처리기 `server/src/interaction/objects/`에 있다, D-26), `content/items.json`(자원·부품 정의와 장치 속성), `content/clues.json`, `content/recipes.json`, `content/missions/m01.json`~`m05.json`(설명, 단계, 제한, 제출 스키마, 변형 매개변수). 모두 `shared/schemas/content/`의 스키마로 서버 시작 때 검사하고, 틀리면 서버가 시작하지 않는다.

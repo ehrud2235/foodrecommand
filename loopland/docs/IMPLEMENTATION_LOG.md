@@ -2,8 +2,8 @@
 
 ## 현재 상태 (다음 세션은 여기부터 읽는다)
 
-- 진행 Phase: **Phase 1 핵심 엔진 — 완료** (2026-12-15). 다음은 **Phase 2 첫 번째 탐험 시나리오(M01)**.
-- 다음 할 일: IMPLEMENTATION_PLAN.md Phase 2 표 순서대로. content/items.json·clues.json·recipes.json(유리숲) → interaction/(MOVE부터) → gateway idempotency와 POST action → mission 상태 기계·단계 판정 → mechanics/m01 → evaluation → submit → runner scripted m01 → 테스트(TC-06~09, 12~14, EX-03(HTTP 행동 경로), EX-04~07, EX-09, M01 시드별 완주).
+- 진행 Phase: **Phase 2 첫 번째 탐험 시나리오(M01) — 완료** (2026-12-15). 다음은 **Phase 3 멀티 에이전트 협력(M04)**.
+- 다음 할 일: IMPLEMENTATION_PLAN.md Phase 3 표 순서대로. `POST /api/agent/message`(수신자 검사, 단서 복사, untrusted 표시) → COMBINE 단서 조합(보정된 출항 시각) → M04 오브젝트 처리기(유리숲 기둥·잔해, 항구 장부·시계, 관측소 일지·종)와 mechanics/m04 → 이벤트 실시간 채널 기반(Socket.IO `/ops`) → runner scripted m04(2인·3인) → 테스트(TC-10, TC-11, EX-08, EX-11, EX-12, M04 완주).
 - 막힌 것: 없음.
 - 참고: 원문 설계와 지침은 `docs/source/`에 있다. 진행 순서와 재개 규칙은 IMPLEMENTATION_PLAN.md.
 
@@ -69,3 +69,32 @@
 - 사용자 Windows PC(USER-WIN) 실행: 아직 안 함. Phase 6에서 실행 파일과 절차를 준다.
 - Socket.IO는 설치만 했고 아직 쓰지 않음(Phase 3·5).
 - 인벤토리 항목의 `name`(API_CONTRACT 예시)은 자원 정의(items.json)가 생기는 Phase 2에서 붙는다. Phase 1 인벤토리는 항상 비어 있다.
+
+### Phase 2. 첫 번째 탐험 시나리오 — M01 (2026-12-15)
+
+목표: M01을 처음부터 끝까지 API로 풀 수 있다(시드 변형 3개 모두). → 달성.
+
+만든 것
+- content: `items.json`(자원 17종, M05 장치 속성 포함), `recipes.json`(조합법 7개), `clues.json`(단서 유형 20종), `objects.json`에 유리숲 오브젝트 12종의 결과 문장(`texts`). 스키마 3종 추가, 로더가 조합법·시설 참조를 검사.
+- shared: `korean.ts`(받침에 맞는 조사), `schemas/api/action.params.schema.json`(행동별 params).
+- server: `interaction/kit.ts`(행동 처리 상태, 자원·단서·오브젝트 조작), `interaction/actions.ts`(MOVE, INSPECT, COLLECT, COMBINE, USE, PROPOSE), `interaction/objects/forest.ts`(빛의 위상, 거울 배열, 수문, 물길), `mission/mechanics/m01.ts`(시드 변형, 단계 판정, 평가), `mission/progress.ts`(단계 진행), `evaluation/submit.ts`(제출·평가·결과물·세계 변화), `gateway/idempotency.ts`, `POST /api/agent/action`, `POST /api/agent/submit`.
+- runner: `client.ts`(재시도 때 같은 Idempotency-Key), `providers/scripted/`(공용 동작 + M01 풀이), `cli.ts`(`npm run runner`, 토큰은 환경변수).
+- test: `api/phase2.test.ts` 11개, `api/m01.test.ts` 7개, `unit/interaction.test.ts` 4개.
+
+테스트 결과 (환경: CLOUD, Node 22.23.5)
+- `npm run typecheck`: 오류 0. `npm test`: 57개 중 57개 통과(단위 28, API 29).
+- 통과: TC-06, TC-07(이웃 아님·허용 안 된 섬), TC-08, TC-09, TC-12, TC-13, TC-14, EX-03(HTTP 행동 경로 SESSION_CLOSED), EX-04, EX-05, EX-06, EX-07, EX-09.
+- M01 완주: 원인별 시드 2개씩(뿌리 6·11, 파편 3·4, 거울 1·2) 모두 통과. 행동 수 10~27.
+- 추가: 행동 상한 도달 시 세션 중단, 연속 거부 5회 ERROR와 해제, 제안 상한, 세계 변화는 처음 한 번만 + 다음 세션에서 물빛 유리 수집.
+- 실행 확인 (CLOUD): `npm start`(포트 4399, 임시 DB, 환경변수 운영자 키) → curl로 등록·세션(m01, 시드 6)·시작 → `npm run runner`가 27번 행동 후 제출 통과(COMPLETED), 거부 0, 재시도 0 → 운영자 API의 전역 플래그에 `forest.stream_restored`.
+
+설계와 다르게 한 것·새로 정한 것: D-25(행동 수는 적용된 것만, 전원 소진 시 중단), D-26(문장은 콘텐츠, 판정 규칙은 코드 처리기), D-27(보이지 않는 오브젝트는 404), D-28(단계는 팀 기준, 통과하면 전 단계 완료), D-29(고친 뒤에도 증거를 얻을 수 있음), D-30(거부 응답도 같은 키로 재전송). 원문 설계를 바꾸는 것은 없다(D-26은 Phase 0 초안 DATA_MODEL의 표현을 고친 것).
+
+고친 문제
+- "(으)로", "은(는)" 같은 겹표기 → 조사 도우미로 받침에 맞게. 콘텐츠 문장 틀도 `{to:으로}` 형식 지원.
+- 실행기 클라이언트 응답 타입이 unknown으로 잡혀 타입 오류 → 기본 any.
+
+검증하지 않은 것·남은 것
+- PATH_BLOCKED(닫힌 통로)를 HTTP로 확인할 미션이 아직 없다(통로가 닫힌 섬을 허용하는 미션이 없음). 단위 테스트로만 확인. Phase 4에서 M02 완료 전후 이동으로 확인한다.
+- 항구·관측소 오브젝트의 행동 처리기와 CREATE는 Phase 4. 지금은 그 오브젝트를 조사하면 기본 설명만 나온다.
+- 사용자 Windows PC(USER-WIN) 실행은 아직 안 함.

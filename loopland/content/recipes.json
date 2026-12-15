@@ -1,0 +1,125 @@
+{
+  "recipes": [
+    {
+      "id": "softening_tonic",
+      "inputs": [
+        {
+          "item": "amber_resin",
+          "quantity": 1
+        },
+        {
+          "item": "dew_water",
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "item": "softening_tonic",
+        "quantity": 1
+      },
+      "station": null,
+      "description": "수지를 이슬에 개어 연화제를 만든다."
+    },
+    {
+      "id": "lens",
+      "inputs": [
+        {
+          "item": "glass_shard",
+          "quantity": 2
+        }
+      ],
+      "output": {
+        "item": "lens",
+        "quantity": 1
+      },
+      "station": "furnace",
+      "description": "파편 두 개를 녹여 렌즈 하나를 만든다."
+    },
+    {
+      "id": "clear_lens",
+      "inputs": [
+        {
+          "item": "river_glass",
+          "quantity": 2
+        }
+      ],
+      "output": {
+        "item": "clear_lens",
+        "quantity": 1
+      },
+      "station": "furnace",
+      "description": "물빛 유리 두 개를 녹여 맑은 렌즈를 만든다."
+    },
+    {
+      "id": "recycled_gear",
+      "inputs": [
+        {
+          "item": "scrap_metal",
+          "quantity": 2
+        }
+      ],
+      "output": {
+        "item": "gear",
+        "quantity": 1
+      },
+      "station": "furnace",
+      "description": "고철 두 개를 녹여 톱니 하나를 다시 만든다."
+    },
+    {
+      "id": "gear_train",
+      "inputs": [
+        {
+          "item": "gear",
+          "quantity": 2
+        },
+        {
+          "item": "spring",
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "item": "gear_train",
+        "quantity": 1
+      },
+      "station": "workbench",
+      "description": "톱니 둘과 태엽 하나를 맞물린다."
+    },
+    {
+      "id": "control_card",
+      "inputs": [
+        {
+          "item": "punch_card",
+          "quantity": 1
+        },
+        {
+          "item": "copper_coil",
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "item": "control_card",
+        "quantity": 1
+      },
+      "station": "workbench",
+      "description": "천공 카드에 코일을 감는다."
+    },
+    {
+      "id": "glow_cell",
+      "inputs": [
+        {
+          "item": "copper_coil",
+          "quantity": 1
+        },
+        {
+          "item": "moth_dust",
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "item": "glow_cell",
+        "quantity": 1
+      },
+      "station": null,
+      "description": "코일 안에 나방 가루를 채운다."
+    }
+  ]
+}

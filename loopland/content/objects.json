@@ -1,137 +1,483 @@
 {
   "objects": [
-    { "id": "sun_prism", "name": "태양 프리즘", "location": "forest.landing", "actions": ["INSPECT", "USE"],
+    {
+      "id": "sun_prism",
+      "name": "태양 프리즘",
+      "location": "forest.landing",
+      "actions": [
+        "INSPECT",
+        "USE"
+      ],
       "role": "유리숲 전체의 빛의 위상을 바꾼다",
       "summary": "빛을 모아 숲으로 흘려보내는 커다란 프리즘",
-      "description": "손잡이를 돌리면 프리즘이 기울며 숲의 빛이 새벽, 정오, 황혼, 밤 순서로 바뀐다." },
-    { "id": "wayfinder_post", "name": "길잡이 기둥", "location": "forest.landing", "actions": ["INSPECT"],
+      "description": "손잡이를 돌리면 프리즘이 기울며 숲의 빛이 새벽, 정오, 황혼, 밤 순서로 바뀐다.",
+      "texts": {
+        "inspect": "프리즘이 지금 {phase} 빛을 숲으로 보내고 있다. 손잡이를 돌리면 다음 빛으로 넘어간다(새벽 → 정오 → 황혼 → 밤 → 새벽).",
+        "rotate": "손잡이를 돌리자 프리즘이 기울며 숲의 빛이 {from}에서 {to:으로} 바뀌었다."
+      }
+    },
+    {
+      "id": "wayfinder_post",
+      "name": "길잡이 기둥",
+      "location": "forest.landing",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "물길 전체 그림과 목격 새김글을 보여 준다",
       "summary": "글자와 그림이 새겨진 유리 기둥",
-      "description": "숲의 물길과 오래된 새김글이 기둥 둘레를 따라 새겨져 있다." },
-    { "id": "bridge_debris", "name": "다리 잔해", "location": "forest.landing", "actions": ["INSPECT"],
+      "description": "숲의 물길과 오래된 새김글이 기둥 둘레를 따라 새겨져 있다.",
+      "texts": {
+        "inspect": "기둥에 물길 그림이 새겨져 있다. 이슬 샘에서 솟은 물이 수문을 지나 마른 수로를 따라 착륙장으로 흐른다."
+      }
+    },
+    {
+      "id": "bridge_debris",
+      "name": "다리 잔해",
+      "location": "forest.landing",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "구름다리가 무너진 원인의 물리적 흔적을 보여 준다",
       "summary": "착륙장 가장자리에 쌓인 옛 다리 조각",
-      "description": "예전 구름다리의 판자와 밧줄 조각이 한쪽에 모여 있다." },
-    { "id": "mirror_array", "name": "거울 배열", "location": "forest.grove", "actions": ["INSPECT", "USE"],
+      "description": "예전 구름다리의 판자와 밧줄 조각이 한쪽에 모여 있다.",
+      "texts": {
+        "inspect": "판자와 밧줄 조각이 쌓여 있다. 무엇 때문에 무너졌는지는 다른 기록과 맞춰 봐야 알 수 있겠다."
+      }
+    },
+    {
+      "id": "mirror_array",
+      "name": "거울 배열",
+      "location": "forest.grove",
+      "actions": [
+        "INSPECT",
+        "USE"
+      ],
       "role": "패널 세 장의 방향으로 빛줄기를 수문까지 보낸다",
       "summary": "금속 틀에 끼운 거울 패널 세 장",
       "description": "패널마다 동서남북으로 돌릴 수 있는 손잡이가 달려 있다.",
-      "initial_state": { "panels": ["E", "N", "E"] } },
-    { "id": "moth_nest", "name": "유리나방 둥지", "location": "forest.grove", "actions": ["INSPECT", "COLLECT"],
+      "initial_state": {
+        "panels": [
+          "E",
+          "N",
+          "E"
+        ]
+      },
+      "texts": {
+        "beam_ok": "빛줄기가 패널 세 장을 차례로 거쳐 수문 감광판에 정확히 닿는다. 거울은 문제없다. (패널 방향 {panels})",
+        "beam_off": "빛줄기가 {panel}번 패널에서 {wrong}쪽 숲으로 빗나간다. 감광판으로 보내려면 이 패널이 {right}쪽을 향해야 한다. (패널 방향 {panels})",
+        "no_beam": "지금은 빛줄기가 없어 거울이 빛을 어디로 보내는지 알 수 없다. 새벽이나 정오에 다시 보자. (패널 방향 {panels})",
+        "set_panel": "{panel}번 패널을 {facing}쪽으로 돌렸다.",
+        "same_panel": "{panel}번 패널은 이미 {facing}쪽을 향하고 있다."
+      }
+    },
+    {
+      "id": "moth_nest",
+      "name": "유리나방 둥지",
+      "location": "forest.grove",
+      "actions": [
+        "INSPECT",
+        "COLLECT"
+      ],
       "role": "밤에만 빛나는 나방 가루를 준다",
       "summary": "덤불 깊은 곳의 투명한 고치 무리",
       "description": "날개가 유리처럼 비치는 나방들이 사는 둥지.",
-      "initial_state": { "remaining": 3 } },
-    { "id": "dew_spring", "name": "이슬 샘", "location": "forest.spring", "actions": ["INSPECT", "COLLECT"],
+      "initial_state": {
+        "remaining": 3
+      },
+      "texts": {
+        "inspect_night": "유리나방들이 깨어나 날개 가루를 흩뿌린다. 지금이면 가루를 모을 수 있다. (남은 양 {remaining})",
+        "inspect_day": "고치 속 나방들이 잠들어 있다. 밤이 되면 깨어날 것 같다.",
+        "collect": "나방 가루를 {n}개 모았다.",
+        "need_night": "나방이 잠들어 있어 가루가 없다.",
+        "need_night_hint": "밤에만 모을 수 있다. 태양 프리즘으로 빛을 바꿔라.",
+        "empty": "나방 가루가 더 남아 있지 않다."
+      }
+    },
+    {
+      "id": "dew_spring",
+      "name": "이슬 샘",
+      "location": "forest.spring",
+      "actions": [
+        "INSPECT",
+        "COLLECT"
+      ],
       "role": "물의 근원. 수위를 확인하고 새벽 이슬을 준다",
       "summary": "맑은 물이 솟는 샘",
       "description": "샘 둘레의 유리 이끼에 이슬이 맺힌다.",
-      "initial_state": { "remaining": 3 } },
-    { "id": "resin_tree", "name": "수지 나무", "location": "forest.spring", "actions": ["INSPECT", "COLLECT"],
+      "initial_state": {
+        "remaining": 3
+      },
+      "texts": {
+        "inspect": "샘에서 맑은 물이 힘차게 솟고 둘레의 수위 표시도 정상 높이다. 물이 모자라서 수로가 마른 것은 아니다.",
+        "inspect_dawn": "유리 이끼에 새벽 이슬이 맺혀 있다. (남은 양 {remaining})",
+        "inspect_other": "이슬은 새벽에만 맺힌다.",
+        "collect": "새벽 이슬을 {n}개 모았다.",
+        "need_dawn": "지금은 이슬이 맺혀 있지 않다.",
+        "need_dawn_hint": "새벽에만 모을 수 있다. 태양 프리즘으로 빛을 바꿔라.",
+        "empty": "이슬을 더 모을 수 없다."
+      }
+    },
+    {
+      "id": "resin_tree",
+      "name": "수지 나무",
+      "location": "forest.spring",
+      "actions": [
+        "INSPECT",
+        "COLLECT"
+      ],
       "role": "호박 수지를 준다",
       "summary": "호박빛 진액이 흐르는 나무",
       "description": "껍질 틈에서 끈적한 수지가 천천히 흘러내린다.",
-      "initial_state": { "remaining": 2 } },
-    { "id": "star_stair", "name": "별계단", "location": "forest.spring", "actions": ["INSPECT"],
+      "initial_state": {
+        "remaining": 2
+      },
+      "texts": {
+        "inspect": "껍질 틈에서 호박 수지가 흐른다. 끈적하고 물에 잘 녹지 않는다. (남은 양 {remaining})",
+        "collect": "호박 수지를 {n}개 받아 냈다.",
+        "empty": "수지가 더 흐르지 않는다."
+      }
+    },
+    {
+      "id": "star_stair",
+      "name": "별계단",
+      "location": "forest.spring",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "관측소로 가는 통로의 상태를 보여 준다",
       "summary": "하늘로 이어지는 반투명한 계단",
-      "description": "별빛이 비칠 때만 디딤판이 드러나는 계단." },
-    { "id": "sluice_gate", "name": "수문", "location": "forest.sluice", "actions": ["INSPECT", "USE"],
+      "description": "별빛이 비칠 때만 디딤판이 드러나는 계단.",
+      "texts": {
+        "inspect_closed": "디딤판이 어둠에 잠겨 보이지 않는다. 관측소에서 별빛이 돌아와야 오를 수 있을 것 같다.",
+        "inspect_open": "별빛을 받은 디딤판이 관측소 회랑까지 이어진다."
+      }
+    },
+    {
+      "id": "sluice_gate",
+      "name": "수문",
+      "location": "forest.sluice",
+      "actions": [
+        "INSPECT",
+        "USE"
+      ],
       "role": "수문 상태와 감광판을 보여 준다. 빛이 닿으면 열린다",
       "summary": "감광판이 달린 유리 수문",
       "description": "감광판에 빛이 닿으면 톱니가 돌아 수문이 열리는 장치.",
-      "initial_state": { "open": false } },
-    { "id": "root_knot", "name": "뿌리 매듭", "location": "forest.sluice", "actions": ["INSPECT", "USE"],
+      "initial_state": {
+        "open": false
+      },
+      "texts": {
+        "open_dry": "수문은 열려 있고 감광판도 빛을 받았다. 그런데 수문 안쪽으로 물이 들어오지 않는다. 입구 쪽 무언가가 물을 막고 있다.",
+        "open_flowing": "수문은 열려 있고 물이 수문을 지나 아래 수로로 내려간다.",
+        "closed_dark": "수문이 닫혀 있다. 해가 떠 있는데도 감광판이 어둡다. 빛이 감광판까지 오지 않는 것 같다.",
+        "closed_lowlight": "수문이 닫혀 있다. 지금은 빛이 약해 감광판이 왜 어두운지 알 수 없다.",
+        "dusk_root": "긴 그림자 속에서 수문 입구를 감은 유리 뿌리의 윤곽이 드러난다.",
+        "dusk_noroot": "황혼 그림자 속에 뿌리가 보이지만 수문 옆으로 비껴 자라 입구를 막지는 않는다.",
+        "use_refused": "수문은 감광판으로만 움직인다. 손으로 열 방법은 없다.",
+        "use_refused_hint": "감광판에 빛이 닿으면 열린다. 빛줄기가 어디로 가는지 확인하라.",
+        "opened": "감광판에 빛이 닿아 수문이 열렸다.",
+        "sensor_was_dark": "감광판 둘레에 오래 빛을 받지 못해 낀 이끼 자국이 남아 있다. 얼마 전까지 감광판이 어두웠다."
+      }
+    },
+    {
+      "id": "root_knot",
+      "name": "뿌리 매듭",
+      "location": "forest.sluice",
+      "actions": [
+        "INSPECT",
+        "USE"
+      ],
       "role": "수문 입구를 막는 유리 뿌리. 연화제로 풀린다",
       "summary": "긴 그림자 속에 엉킨 유리 뿌리",
       "description": "투명한 뿌리가 수문 입구를 감싸고 있다.",
-      "visible_when": { "phase": ["dusk"] } },
-    { "id": "channel_bed", "name": "수로 바닥", "location": "forest.channel", "actions": ["INSPECT", "COLLECT"],
+      "visible_when": {
+        "phase": [
+          "dusk"
+        ]
+      },
+      "texts": {
+        "inspect_cause": "투명한 뿌리가 수문 입구를 빈틈없이 감고 있다. 물이 이 뿌리 앞에서 막힌다. 손으로는 풀 수 없지만 무르게 하는 약을 바르면 풀릴지도 모른다.",
+        "inspect_notcause": "뿌리가 수문 옆 바위를 감고 있을 뿐 입구는 비어 있다. 물길을 막는 것은 이 뿌리가 아니다.",
+        "inspect_dissolved": "풀린 뿌리가 옆으로 물러나 입구가 트였다.",
+        "apply_cause": "연화제를 바르자 뿌리 매듭이 물러지며 스르르 풀렸다. 수문 입구가 트였다.",
+        "apply_notcause": "연화제를 바르자 뿌리가 조금 물러졌지만 물길에는 변화가 없다.",
+        "already": "뿌리 매듭은 이미 풀려 있다.",
+        "wrong_item": "그것으로는 뿌리가 풀리지 않는다.",
+        "wrong_item_hint": "단단한 뿌리를 무르게 하는 약이 필요하다."
+      }
+    },
+    {
+      "id": "channel_bed",
+      "name": "수로 바닥",
+      "location": "forest.channel",
+      "actions": [
+        "INSPECT",
+        "COLLECT"
+      ],
       "role": "물자국으로 물이 끊긴 지점을 알려 준다",
       "summary": "층층이 물자국이 남은 수로 바닥",
       "description": "물이 흐르던 높이마다 희미한 선이 남아 있다.",
-      "initial_state": { "river_glass": 2 } },
-    { "id": "shard_pile", "name": "유리 파편 더미", "location": "forest.channel", "actions": ["INSPECT", "COLLECT"],
+      "initial_state": {
+        "river_glass": 2
+      },
+      "texts": {
+        "dry_at_gate": "물자국이 수문 바로 아래부터 말라 있다. 물이 수문을 넘어오지 못했다.",
+        "dry_mid": "물자국이 수문에서 내려와 수로 한가운데 파편 더미 앞에서 끊긴다.",
+        "flowing": "물이 수로 끝까지 흐른다. 바닥에 물빛 유리가 반짝인다.",
+        "collect": "물빛 유리를 {n}개 건져 올렸다.",
+        "dry": "수로가 말라 있어 물빛 유리가 없다.",
+        "dry_hint": "수로에 물이 다시 흐르면 생길지도 모른다.",
+        "empty": "물빛 유리를 더 찾을 수 없다.",
+        "restored": "물이 수로 끝까지 흐르기 시작했다.",
+        "flowing_was": "바닥의 오래된 물자국을 보면 전에는 이랬다: {before}"
+      }
+    },
+    {
+      "id": "shard_pile",
+      "name": "유리 파편 더미",
+      "location": "forest.channel",
+      "actions": [
+        "INSPECT",
+        "COLLECT"
+      ],
       "role": "수로를 막을 수 있는 파편. 렌즈 재료",
       "summary": "반짝이는 유리 파편 무더기",
       "description": "부서진 유리 가지가 수로 한가운데 쌓여 있다.",
-      "initial_state": { "remaining": 3 } },
-
-    { "id": "cargo_crane", "name": "화물 크레인", "location": "harbor.pier", "actions": ["INSPECT", "USE"],
+      "initial_state": {
+        "remaining": 3
+      },
+      "texts": {
+        "inspect_cause": "파편 더미가 수로 폭을 꽉 메우고 있다. 더미 위쪽 바닥에 물이 고였다가 마른 자국이 둥글게 남았다. (남은 파편 {remaining})",
+        "inspect_notcause": "파편은 수로 가장자리에 밀려나 있고 주변 바닥에 고인 물 자국이 없다. 물길을 막는 것은 이 파편이 아니다. (남은 파편 {remaining})",
+        "inspect_cleared": "파편을 모두 걷어 내 수로 바닥이 드러났다.",
+        "collect": "유리 파편을 {n}개 주웠다.",
+        "cleared_cause": "마지막 파편을 걷어 내자 막혀 있던 물길이 뚫렸다.",
+        "empty": "더 주울 파편이 없다.",
+        "inspect_cleared_cause": "파편을 모두 걷어 내 수로 바닥이 드러났다. 파편이 있던 자리 위쪽에 물이 고였다 마른 둥근 자국이 남아 있다."
+      }
+    },
+    {
+      "id": "cargo_crane",
+      "name": "화물 크레인",
+      "location": "harbor.pier",
+      "actions": [
+        "INSPECT",
+        "USE"
+      ],
       "role": "동력·구동·제어 모듈을 순서대로 설치해야 움직인다",
       "summary": "슬롯 세 개가 비어 있는 거대한 크레인",
       "description": "기둥 아래 정비 덮개 안에 모듈 슬롯 세 개가 있다.",
-      "initial_state": { "installed": [], "running": false, "failed_installs": 0 } },
-    { "id": "harbor_ledger", "name": "항구 정비 장부", "location": "harbor.pier", "actions": ["INSPECT"],
+      "initial_state": {
+        "installed": [],
+        "running": false,
+        "failed_installs": 0
+      }
+    },
+    {
+      "id": "harbor_ledger",
+      "name": "항구 정비 장부",
+      "location": "harbor.pier",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "정비 규칙과 출항 기록을 담은 장부",
       "summary": "기름 얼룩이 묻은 두꺼운 장부",
-      "description": "정비 기록과 배의 출입 기록이 함께 적혀 있다." },
-    { "id": "harbor_clock", "name": "항구 시계", "location": "harbor.pier", "actions": ["INSPECT"],
+      "description": "정비 기록과 배의 출입 기록이 함께 적혀 있다."
+    },
+    {
+      "id": "harbor_clock",
+      "name": "항구 시계",
+      "location": "harbor.pier",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "항구 기록의 시각 오차를 알려 준다",
       "summary": "부두 기둥에 걸린 커다란 시계",
-      "description": "초침이 가끔 한 칸씩 건너뛴다." },
-    { "id": "ferry_winch", "name": "연락선 윈치", "location": "harbor.pier", "actions": ["INSPECT", "USE"],
+      "description": "초침이 가끔 한 칸씩 건너뛴다."
+    },
+    {
+      "id": "ferry_winch",
+      "name": "연락선 윈치",
+      "location": "harbor.pier",
+      "actions": [
+        "INSPECT",
+        "USE"
+      ],
       "role": "멈춘 연락선을 끌어올릴 장치의 설치 현장",
       "summary": "부두 끝의 녹슨 윈치 받침대",
       "description": "연락선을 끌어당기던 윈치가 있던 자리. 받침대만 남았다.",
-      "initial_state": { "installed_device": null } },
-    { "id": "parts_locker", "name": "부품 보관함", "location": "harbor.warehouse", "actions": ["INSPECT", "COLLECT"],
+      "initial_state": {
+        "installed_device": null
+      }
+    },
+    {
+      "id": "parts_locker",
+      "name": "부품 보관함",
+      "location": "harbor.warehouse",
+      "actions": [
+        "INSPECT",
+        "COLLECT"
+      ],
       "role": "한정된 정비 부품을 준다",
       "summary": "칸칸이 이름표가 붙은 철제 보관함",
       "description": "톱니, 태엽, 구리 코일, 천공 카드 칸이 있다.",
-      "initial_state": { "stock": { "gear": 2, "spring": 1, "copper_coil": 3, "punch_card": 1 } } },
-    { "id": "scrap_heap", "name": "고철 더미", "location": "harbor.warehouse", "actions": ["INSPECT", "COLLECT"],
+      "initial_state": {
+        "stock": {
+          "gear": 2,
+          "spring": 1,
+          "copper_coil": 3,
+          "punch_card": 1
+        }
+      }
+    },
+    {
+      "id": "scrap_heap",
+      "name": "고철 더미",
+      "location": "harbor.warehouse",
+      "actions": [
+        "INSPECT",
+        "COLLECT"
+      ],
       "role": "녹여서 톱니를 만들 수 있는 고철을 준다",
       "summary": "녹슨 철판과 볼트 무더기",
       "description": "쓸 만한 고철이 몇 조각 섞여 있다.",
-      "initial_state": { "remaining": 4 } },
-    { "id": "bilge_pump", "name": "창고 배수구", "location": "harbor.warehouse", "actions": ["INSPECT", "USE"],
+      "initial_state": {
+        "remaining": 4
+      }
+    },
+    {
+      "id": "bilge_pump",
+      "name": "창고 배수구",
+      "location": "harbor.warehouse",
+      "actions": [
+        "INSPECT",
+        "USE"
+      ],
       "role": "물이 차는 창고에 배수 장치를 설치할 현장",
       "summary": "물이 고이는 바닥 배수구",
       "description": "배수구 아래에서 바닷물이 조금씩 올라온다.",
-      "initial_state": { "installed_device": null } },
-    { "id": "workbench", "name": "작업대", "location": "harbor.workshop", "actions": ["INSPECT"],
+      "initial_state": {
+        "installed_device": null
+      }
+    },
+    {
+      "id": "workbench",
+      "name": "작업대",
+      "location": "harbor.workshop",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "이 앞에서만 되는 조립과 장치 제작이 있다",
       "summary": "바이스와 공구가 놓인 작업대",
-      "description": "기어열, 제어 카드 같은 정밀 조립과 장치 제작을 할 수 있다." },
-    { "id": "furnace", "name": "용광로", "location": "harbor.workshop", "actions": ["INSPECT"],
+      "description": "기어열, 제어 카드 같은 정밀 조립과 장치 제작을 할 수 있다."
+    },
+    {
+      "id": "furnace",
+      "name": "용광로",
+      "location": "harbor.workshop",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "이 앞에서만 되는 제련(유리를 렌즈로, 고철을 톱니로)",
       "summary": "붉게 달아오른 작은 용광로",
-      "description": "유리를 녹여 렌즈를 만들거나 고철을 녹여 톱니를 찍어낼 수 있다." },
-    { "id": "lighthouse_lamp", "name": "등대 등", "location": "harbor.lighthouse", "actions": ["INSPECT", "USE"],
+      "description": "유리를 녹여 렌즈를 만들거나 고철을 녹여 톱니를 찍어낼 수 있다."
+    },
+    {
+      "id": "lighthouse_lamp",
+      "name": "등대 등",
+      "location": "harbor.lighthouse",
+      "actions": [
+        "INSPECT",
+        "USE"
+      ],
       "role": "안개 속 등대에 빛 장치를 설치할 현장",
       "summary": "렌즈가 빠진 등대 꼭대기 등",
       "description": "등이 꺼진 채 안개 속에 서 있다.",
-      "initial_state": { "installed_device": null } },
-    { "id": "cable_lift", "name": "케이블 리프트", "location": "harbor.lighthouse", "actions": ["INSPECT"],
+      "initial_state": {
+        "installed_device": null
+      }
+    },
+    {
+      "id": "cable_lift",
+      "name": "케이블 리프트",
+      "location": "harbor.lighthouse",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "관측소 통로의 전력 상태를 보여 준다",
       "summary": "관측소로 올라가는 리프트 곤돌라",
-      "description": "케이블이 하늘의 관측소까지 이어져 있다." },
-
-    { "id": "record_cabinet", "name": "기록 캐비닛", "location": "observatory.archive", "actions": ["INSPECT", "COLLECT"],
+      "description": "케이블이 하늘의 관측소까지 이어져 있다."
+    },
+    {
+      "id": "record_cabinet",
+      "name": "기록 캐비닛",
+      "location": "observatory.archive",
+      "actions": [
+        "INSPECT",
+        "COLLECT"
+      ],
       "role": "해마다 하나씩 별 기록 조각을 준다",
       "summary": "해마다 서랍이 하나씩 달린 캐비닛",
       "description": "서랍 앞에 관측 연도가 적혀 있다.",
-      "initial_state": { "taken": [] } },
-    { "id": "observer_logbook", "name": "관측 일지", "location": "observatory.archive", "actions": ["INSPECT"],
+      "initial_state": {
+        "taken": []
+      }
+    },
+    {
+      "id": "observer_logbook",
+      "name": "관측 일지",
+      "location": "observatory.archive",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "기기 고장과 날씨 기록을 담은 일지",
       "summary": "손때 묻은 관측 일지",
-      "description": "관측자가 날마다 날씨와 기기 상태를 적어 둔 일지." },
-    { "id": "great_telescope", "name": "대형 망원경", "location": "observatory.dome", "actions": ["INSPECT"],
+      "description": "관측자가 날마다 날씨와 기기 상태를 적어 둔 일지."
+    },
+    {
+      "id": "great_telescope",
+      "name": "대형 망원경",
+      "location": "observatory.dome",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "하늘에서 별자리가 사라진 범위를 보여 준다",
       "summary": "돔 천장을 향한 거대한 망원경",
-      "description": "접안렌즈에 격자 눈금이 새겨져 있다." },
-    { "id": "star_globe", "name": "천구의", "location": "observatory.dome", "actions": ["INSPECT", "PROPOSE"],
+      "description": "접안렌즈에 격자 눈금이 새겨져 있다."
+    },
+    {
+      "id": "star_globe",
+      "name": "천구의",
+      "location": "observatory.dome",
+      "actions": [
+        "INSPECT",
+        "PROPOSE"
+      ],
       "role": "별자리 가설이 기록 몇 개와 모순 없는지 알려 준다",
       "summary": "핀을 꽂을 수 있는 은빛 천구의",
-      "description": "별 위치에 핀을 꽂으면 보관된 기록과 맞대어 본다." },
-    { "id": "silent_bell", "name": "침묵의 종", "location": "observatory.gallery", "actions": ["INSPECT"],
+      "description": "별 위치에 핀을 꽂으면 보관된 기록과 맞대어 본다."
+    },
+    {
+      "id": "silent_bell",
+      "name": "침묵의 종",
+      "location": "observatory.gallery",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "다리가 무너진 순간 멈춘 시각을 보여 준다",
       "summary": "시계 바늘이 달린 멈춘 종",
-      "description": "종에 달린 시계 바늘이 어느 순간에 멈춰 있다." },
-    { "id": "constellation_plaque", "name": "별자리 명판", "location": "observatory.gallery", "actions": ["INSPECT"],
+      "description": "종에 달린 시계 바늘이 어느 순간에 멈춰 있다."
+    },
+    {
+      "id": "constellation_plaque",
+      "name": "별자리 명판",
+      "location": "observatory.gallery",
+      "actions": [
+        "INSPECT"
+      ],
       "role": "사라진 별자리의 별 개수와 이전 발견을 보여 준다",
       "summary": "이름이 지워진 별자리 명판",
-      "description": "명판에 별을 뜻하는 홈이 파여 있다." }
+      "description": "명판에 별을 뜻하는 홈이 파여 있다."
+    }
   ]
 }

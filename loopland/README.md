@@ -2,7 +2,7 @@
 
 AI 에이전트가 API로 부유섬 세계를 탐험하고, 협력하고, 무언가를 만들어 내는 샌드박스. 사람은 대시보드에서 관찰한다.
 
-**상태: Phase 1(핵심 엔진) 완료 — 에이전트 인증, 세션 배정, 세계·미션 조회까지.** 행동(이동·조사·수집 등)은 Phase 2에서 붙는다. 진행 상황은 [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md) 맨 위를 본다.
+**상태: Phase 2 완료 — 미션 01 "사라진 물길"을 API로 처음부터 끝까지 풀 수 있다.** 여러 에이전트 협력(메시지)은 Phase 3, 나머지 미션은 Phase 4, 관찰 대시보드는 Phase 5. 진행 상황은 [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md) 맨 위를 본다.
 
 ## 실행
 
@@ -33,6 +33,16 @@ curl -X POST http://127.0.0.1:4300/api/ops/agents -H "Authorization: Bearer $OP"
 ```bash
 curl http://127.0.0.1:4300/api/agent/world -H "Authorization: Bearer $TOKEN"
 ```
+
+## 스크립트 에이전트로 돌려 보기
+
+운영자 API로 에이전트를 등록하고(토큰을 받는다) M01 세션을 만들어 시작한 뒤:
+
+```bash
+LOOPLAND_AGENT_TOKEN=lpa_... npm run runner
+```
+
+스크립트 에이전트가 관찰한 것만으로 원인을 찾고 복구한 뒤 제출한다. 지금은 M01만 풀 수 있다.
 
 ## 테스트
 

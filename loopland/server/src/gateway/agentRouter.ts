@@ -1,11 +1,13 @@
 // /api/agent/* : 외부 에이전트가 쓰는 API. 행동(POST)은 Phase 2에서 붙는다.
 import { Router, type Request, type Response } from 'express';
 import { GameError } from '../../../shared/errors.ts';
-import type { Game } from '../game.ts';
+import type { Game, WriteResult } from '../game.ts';
 import type { AgentRow } from '../session/agents.ts';
 import type { RateLimiter } from './rateLimit.ts';
 import { agentAuth } from './auth.ts';
-import { sendOk } from './respond.ts';
+import { errorBody, meta, sendOk } from './respond.ts';
+import { idempotencyKey, lookup, requestHash, save } from './idempotency.ts';
+import { submit } from '../evaluation/submit.ts';
 
 function intParam(req: Request, name: string, def: number | undefined, min: number, max: number): number | undefined {
   const raw = req.query[name];
@@ -34,6 +36,51 @@ export function agentRouter(game: Game, limiter: RateLimiter): Router {
   r.get('/world', read((_req, id) => game.worldView(id)));
   r.get('/mission', read((_req, id) => game.missionView(id)));
   r.get('/history', read((req, id) => game.history(id, intParam(req, 'limit', 50, 1, 100)!, intParam(req, 'before', undefined, 1, Number.MAX_SAFE_INTEGER))));
+
+  /** 쓰기 요청: Idempotency-Key 확인 → 한 트랜잭션에서 적용과 응답 저장. 거부는 기록하고 같은 키로 다시 오면 같은 거부를 돌려준다. */
+  const write = (kind: 'action' | 'message' | 'submit', run: (agentId: string, body: unknown) => WriteResult) => (req: Request, res: Response) => {
+    const id = (res.locals.agent as AgentRow).agent_id;
+    const reject = (err: GameError, key?: string, hash?: string): never => {
+      game.store.tx(() => {
+        game.recordReject(id, kind, req.body, err);
+        if (key && hash) save(game.store, id, key, hash, { status: err.status, body: errorBody(res, err) }, game.now());
+      });
+      throw err;
+    };
+    let key: string;
+    let hash: string;
+    try {
+      key = idempotencyKey(req);
+      hash = requestHash(req);
+      const prev = game.store.tx(() => lookup(game.store, id, key, hash, game.now()));
+      if (prev) {
+        const m = (prev.body.meta ?? {}) as Record<string, unknown>;
+        res.status(prev.status).json({ ...prev.body, meta: { ...m, server_time: new Date().toISOString(), replayed: true } });
+        return;
+      }
+    } catch (e) {
+      if (e instanceof GameError) reject(e);
+      throw e;
+    }
+    let result: WriteResult;
+    try {
+      result = game.store.tx(() => {
+        const r = run(id, req.body);
+        const tickMeta = r.tick === null ? {} : { session_tick: r.tick };
+        const body = r.ok ? { ok: true, data: r.data, meta: meta(res, { ...tickMeta, replayed: false }) } : errorBody(res, r.error);
+        save(game.store, id, key, hash, { status: r.ok ? r.status : r.error.status, body }, game.now());
+        res.locals.body = body;
+        return r;
+      });
+    } catch (e) {
+      if (e instanceof GameError && e.code !== 'INTERNAL') reject(e, key, hash);
+      throw e;
+    }
+    res.status(result.ok ? result.status : result.error.status).json(res.locals.body);
+  };
+
+  r.post('/action', write('action', (id, body) => game.act(id, body)));
+  r.post('/submit', write('submit', (id, body) => submit(game, id, body)));
 
   return r;
 }

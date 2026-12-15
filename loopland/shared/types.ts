@@ -67,6 +67,43 @@ export interface ObjectDef {
   initial_state?: Record<string, unknown>;
   /** 이 조건일 때만 world 응답에 보인다 */
   visible_when?: Condition;
+  /** 행동 결과 문장. 코드의 오브젝트 처리기가 키로 꺼내 쓴다. `{이름}`은 값으로 바뀐다. */
+  texts?: Record<string, string>;
+}
+
+export interface ItemProps {
+  light?: number;
+  power?: number;
+  pump?: number;
+  pull?: number;
+  seal?: number;
+  weight?: number;
+  /** 장치 뼈대가 될 수 있는가 (M05) */
+  frame?: boolean;
+}
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  category: 'material' | 'part';
+  description: string;
+  props?: ItemProps;
+}
+
+export interface RecipeDef {
+  id: string;
+  inputs: { item: string; quantity: number }[];
+  output: { item: string; quantity: number };
+  /** 이 시설 오브젝트가 있는 장소에서만 된다 */
+  station: 'workbench' | 'furnace' | null;
+  description: string;
+}
+
+export interface ClueDef {
+  id: string;
+  title: string;
+  description: string;
+  missions: string[];
 }
 
 /** 조건식. 모든 키를 만족해야 참. */

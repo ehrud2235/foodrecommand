@@ -113,6 +113,13 @@
                 }
               }
             }
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         }
       }

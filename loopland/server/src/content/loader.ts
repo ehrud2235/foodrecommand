@@ -4,7 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isValid } from '../../../shared/validate.ts';
-import type { AreaDef, LocationDef, MissionDef, ObjectDef, RouteDef, WorldContent } from '../../../shared/types.ts';
+import type { AreaDef, ClueDef, ItemDef, LocationDef, MissionDef, ObjectDef, RecipeDef, RouteDef, WorldContent } from '../../../shared/types.ts';
+import { josa, type Josa } from '../../../shared/korean.ts';
 
 export const CONTENT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'content');
 
@@ -14,15 +15,34 @@ export class Content {
   readonly routes: RouteDef[];
   readonly objects = new Map<string, ObjectDef>();
   readonly missions = new Map<string, MissionDef>();
+  readonly items = new Map<string, ItemDef>();
+  readonly recipes: RecipeDef[];
+  readonly clues = new Map<string, ClueDef>();
   readonly hash: string;
 
-  constructor(world: WorldContent, objects: ObjectDef[], missions: MissionDef[], hash: string) {
+  constructor(world: WorldContent, objects: ObjectDef[], missions: MissionDef[], extra: { items: ItemDef[]; recipes: RecipeDef[]; clues: ClueDef[] }, hash: string) {
     for (const a of world.areas) this.areas.set(a.id, a);
     for (const l of world.locations) this.locations.set(l.id, l);
     this.routes = world.routes;
     for (const o of objects) this.objects.set(o.id, o);
     for (const m of missions) this.missions.set(m.id, m);
+    for (const i of extra.items) this.items.set(i.id, i);
+    this.recipes = extra.recipes;
+    for (const c of extra.clues) this.clues.set(c.id, c);
     this.hash = hash;
+  }
+
+  /** 오브젝트 결과 문장. 없는 키는 콘텐츠 오류다(테스트가 미리 잡는다). */
+  text(objectId: string, key: string, vars: Record<string, string | number> = {}): string {
+    const t = this.objects.get(objectId)?.texts?.[key];
+    if (t === undefined) throw new Error(`콘텐츠 문장 없음: ${objectId}.${key}`);
+    return t.replace(/\{(\w+)(?::(으로|은|이|을|과))?\}/g, (m, k: string, j?: Josa) => (k in vars ? (j ? josa(String(vars[k]), j) : String(vars[k])) : m));
+  }
+
+  item(id: string): ItemDef {
+    const i = this.items.get(id);
+    if (!i) throw new Error(`콘텐츠에 없는 자원: ${id}`);
+    return i;
   }
 
   objectsAt(locationId: string): ObjectDef[] {
@@ -60,6 +80,9 @@ export function loadContent(dir = CONTENT_DIR): Content {
   const objectsFile = read('objects.json');
   const missionFiles = readdirSync(join(dir, 'missions')).filter((f) => f.endsWith('.json')).sort();
   const missions: MissionDef[] = missionFiles.map((f) => read(join('missions', f)));
+  const itemsFile = read('items.json');
+  const recipesFile = read('recipes.json');
+  const cluesFile = read('clues.json');
 
   const w = isValid('content/world', world);
   if (!w.ok) problems.push(...w.problems.map((p) => `areas.json ${p.path}: ${p.problem}`));
@@ -69,9 +92,14 @@ export function loadContent(dir = CONTENT_DIR): Content {
     const r = isValid('content/mission', m);
     if (!r.ok) problems.push(...r.problems.map((p) => `missions/${missionFiles[i]} ${p.path}: ${p.problem}`));
   });
+  for (const [file, id, data] of [['items.json', 'content/items', itemsFile], ['recipes.json', 'content/recipes', recipesFile], ['clues.json', 'content/clues', cluesFile]] as const) {
+    const r = isValid(id, data);
+    if (!r.ok) problems.push(...r.problems.map((p) => `${file} ${p.path}: ${p.problem}`));
+  }
   if (problems.length) fail(problems);
 
-  const content = new Content(world, objectsFile.objects, missions, h.digest('hex').slice(0, 16));
+  const content = new Content(world, objectsFile.objects, missions,
+    { items: itemsFile.items, recipes: recipesFile.recipes, clues: cluesFile.clues }, h.digest('hex').slice(0, 16));
 
   // 서로 가리키는 값 검사
   const seen = new Set<string>();
@@ -94,6 +122,15 @@ export function loadContent(dir = CONTENT_DIR): Content {
     if (!content.locations.has(ob.location)) problems.push(`오브젝트 ${ob.id}: 없는 장소 ${ob.location}`);
   }
   if (content.objects.size !== objectsFile.objects.length) problems.push('오브젝트 id 중복');
+  if (content.items.size !== itemsFile.items.length) problems.push('자원 id 중복');
+  if (content.clues.size !== cluesFile.clues.length) problems.push('단서 id 중복');
+  const recipeIds = new Set<string>();
+  for (const r of content.recipes) {
+    if (recipeIds.has(r.id)) problems.push(`조합법 id 중복: ${r.id}`);
+    recipeIds.add(r.id);
+    for (const i of [...r.inputs.map((x) => x.item), r.output.item]) if (!content.items.has(i)) problems.push(`조합법 ${r.id}: 없는 자원 ${i}`);
+    if (r.station && !content.objects.has(r.station)) problems.push(`조합법 ${r.id}: 없는 시설 ${r.station}`);
+  }
   for (const m of content.missions.values()) {
     if (!content.locations.has(m.start_location)) problems.push(`미션 ${m.id}: 없는 시작 장소`);
     for (const a of [...m.areas, ...m.allowed_areas]) if (!content.areas.has(a)) problems.push(`미션 ${m.id}: 없는 섬 ${a}`);

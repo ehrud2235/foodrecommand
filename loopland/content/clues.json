@@ -1,0 +1,164 @@
+{
+  "clues": [
+    {
+      "id": "route_sketch",
+      "title": "물길 그림",
+      "description": "샘에서 수문, 수로를 지나 착륙장으로 이어지는 물길 전체 그림",
+      "missions": [
+        "m01"
+      ]
+    },
+    {
+      "id": "source_ok",
+      "title": "샘 수위 정상",
+      "description": "물의 근원인 샘에는 문제가 없다",
+      "missions": [
+        "m01"
+      ]
+    },
+    {
+      "id": "flow_stop_point",
+      "title": "물이 끊긴 지점",
+      "description": "수로 바닥 물자국으로 본, 물이 마지막으로 닿은 곳",
+      "missions": [
+        "m01"
+      ]
+    },
+    {
+      "id": "root_trace",
+      "title": "뿌리 그림자",
+      "description": "황혼 그림자 속에 드러난, 수문 입구를 감은 뿌리",
+      "missions": [
+        "m01"
+      ]
+    },
+    {
+      "id": "pooling_mark",
+      "title": "고인 물 자국",
+      "description": "파편 더미 위쪽에 물이 고였다 마른 자국",
+      "missions": [
+        "m01"
+      ]
+    },
+    {
+      "id": "dark_sensor",
+      "title": "어두운 감광판",
+      "description": "해가 떠 있는데도 수문 감광판에 빛이 닿지 않는다",
+      "missions": [
+        "m01"
+      ]
+    },
+    {
+      "id": "beam_path",
+      "title": "빛줄기 경로",
+      "description": "거울 배열에서 빛줄기가 빗나가는 패널과 바른 방향",
+      "missions": [
+        "m01"
+      ]
+    },
+    {
+      "id": "slot_plate",
+      "title": "슬롯 명판",
+      "description": "크레인 모듈 설치 순서에 대한 제약 하나",
+      "missions": [
+        "m02"
+      ]
+    },
+    {
+      "id": "maintenance_rule",
+      "title": "정비 규칙",
+      "description": "항구 정비 장부의 설치 순서 규칙 한 줄",
+      "missions": [
+        "m02"
+      ]
+    },
+    {
+      "id": "site_spec",
+      "title": "현장 요구 조건",
+      "description": "장치를 설치할 현장이 요구하는 성능",
+      "missions": [
+        "m05"
+      ]
+    },
+    {
+      "id": "sky_gap",
+      "title": "하늘의 빈자리",
+      "description": "별자리가 사라진 하늘의 격자 범위",
+      "missions": [
+        "m03"
+      ]
+    },
+    {
+      "id": "star_count",
+      "title": "별의 수",
+      "description": "사라진 별자리를 이루던 별의 개수",
+      "missions": [
+        "m03"
+      ]
+    },
+    {
+      "id": "cracked_lens_year",
+      "title": "렌즈가 깨진 해",
+      "description": "관측 기록이 오염된 해",
+      "missions": [
+        "m03"
+      ]
+    },
+    {
+      "id": "gust_record",
+      "title": "돌풍 기록",
+      "description": "관측소가 기록한 돌풍 시각",
+      "missions": [
+        "m04"
+      ]
+    },
+    {
+      "id": "bell_time",
+      "title": "멈춘 종 시각",
+      "description": "다리가 무너진 순간 멈춘 종의 시각",
+      "missions": [
+        "m04"
+      ]
+    },
+    {
+      "id": "harbor_departure",
+      "title": "출항 기록",
+      "description": "항구 장부에 적힌 배의 출항 시각(항구 시계 기준)",
+      "missions": [
+        "m04"
+      ]
+    },
+    {
+      "id": "clock_drift",
+      "title": "시계 오차",
+      "description": "항구 시계가 실제보다 빠른 정도",
+      "missions": [
+        "m04"
+      ]
+    },
+    {
+      "id": "corrected_departure",
+      "title": "보정된 출항 시각",
+      "description": "시계 오차를 반영한 실제 출항 시각",
+      "missions": [
+        "m04"
+      ]
+    },
+    {
+      "id": "carving_note",
+      "title": "목격 새김글",
+      "description": "길잡이 기둥에 새겨진 그날 밤의 목격담",
+      "missions": [
+        "m04"
+      ]
+    },
+    {
+      "id": "wreck_mark",
+      "title": "잔해 흔적",
+      "description": "다리 잔해에 남은 붕괴 원인의 흔적",
+      "missions": [
+        "m04"
+      ]
+    }
+  ]
+}

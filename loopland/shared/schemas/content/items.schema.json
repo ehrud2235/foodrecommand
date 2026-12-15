@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/content/items",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "category",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "enum": [
+              "material",
+              "part"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "light": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "power": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "pump": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "pull": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "seal": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "weight": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "frame": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

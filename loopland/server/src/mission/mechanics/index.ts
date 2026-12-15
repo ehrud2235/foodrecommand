@@ -1,6 +1,9 @@
-// 미션별 규칙 플러그인 목록. Phase 2부터 m01~m05를 채운다.
+// 미션별 규칙 플러그인 목록: 시드 변형, 단계 판정, 제출 평가.
 import type { LightPhase, MissionDef } from '../../../../shared/types.ts';
 import { createRng } from '../../../../shared/rng.ts';
+import type { Store } from '../../data/store.ts';
+import type { SessionRow } from '../../session/sessions.ts';
+import type { GlobalState, SessionWorld } from '../../world/world.ts';
 
 export interface MissionSetup {
   /** 에이전트에게 직접 보이지 않는 변형 값 */
@@ -12,8 +15,45 @@ export interface MissionSetup {
   objects: Record<string, Record<string, unknown>>;
 }
 
+/** 단계 판정·평가가 보는 세션 전체 모습(팀 기준). */
+export interface MissionView {
+  store: Store;
+  session: SessionRow;
+  def: MissionDef;
+  sw: SessionWorld;
+  global: GlobalState;
+  /** 세션 참가자 누구라도 가진 단서 유형 */
+  teamClues: Set<string>;
+}
+
+export type CriterionResult = 'pass' | 'fail' | 'info' | 'n/a';
+
+export interface Criterion {
+  id: string;
+  label: string;
+  result: CriterionResult;
+  note?: string;
+}
+
+export interface Evaluation {
+  passed: boolean;
+  criteria: Criterion[];
+}
+
+/** 제출 평가에 넘기는 값. evidence 단서는 이미 제출자 보유가 확인된 상태. */
+export interface SubmissionInput {
+  answer: Record<string, unknown>;
+  submitterId: string;
+  /** 제출 답에 적힌 단서 id → 유형 */
+  evidenceTypes: Map<string, string>;
+}
+
 export interface Mechanic {
   setup(def: MissionDef, seed: number, globalFlags: string[]): MissionSetup;
+  /** 지금 조건을 만족하는 단계 id(마지막 보고 단계 제외). 순서대로 하나씩 완료 처리한다. */
+  stagesMet(v: MissionView): Set<string>;
+  /** 목표·증거·원인 등 미션 고유 항목. 자원·교환 항목은 공통 코드가 붙인다. */
+  evaluate(v: MissionView, s: SubmissionInput): Criterion[];
 }
 
 const registry = new Map<string, Mechanic>();

@@ -1,0 +1,152 @@
+{
+  "items": [
+    {
+      "id": "amber_resin",
+      "name": "호박 수지",
+      "category": "material",
+      "description": "끈적하고 물에 잘 녹지 않는 나무 진액. 밀봉재로도 쓴다.",
+      "props": {
+        "seal": 2,
+        "weight": 1
+      }
+    },
+    {
+      "id": "dew_water",
+      "name": "새벽 이슬",
+      "category": "material",
+      "description": "새벽에만 유리 이끼에 맺히는 맑은 물방울."
+    },
+    {
+      "id": "moth_dust",
+      "name": "나방 가루",
+      "category": "material",
+      "description": "유리나방 날개에서 떨어진 빛나는 가루."
+    },
+    {
+      "id": "glass_shard",
+      "name": "유리 파편",
+      "category": "material",
+      "description": "부서진 유리 가지 조각. 녹이면 렌즈가 된다.",
+      "props": {
+        "light": 1,
+        "weight": 1
+      }
+    },
+    {
+      "id": "river_glass",
+      "name": "물빛 유리",
+      "category": "material",
+      "description": "물이 흐르는 수로 바닥에서만 생기는 매끈한 유리."
+    },
+    {
+      "id": "gear",
+      "name": "톱니",
+      "category": "material",
+      "description": "황동 톱니바퀴.",
+      "props": {
+        "pump": 1,
+        "pull": 1,
+        "weight": 1
+      }
+    },
+    {
+      "id": "spring",
+      "name": "태엽",
+      "category": "material",
+      "description": "감아 둔 힘을 천천히 푸는 강철 태엽.",
+      "props": {
+        "power": 1,
+        "pull": 1,
+        "weight": 1
+      }
+    },
+    {
+      "id": "copper_coil",
+      "name": "구리 코일",
+      "category": "material",
+      "description": "전기를 흘리는 구리선 뭉치.",
+      "props": {
+        "power": 1,
+        "weight": 1
+      }
+    },
+    {
+      "id": "punch_card",
+      "name": "천공 카드",
+      "category": "material",
+      "description": "구멍 위치로 명령을 담는 카드."
+    },
+    {
+      "id": "scrap_metal",
+      "name": "고철",
+      "category": "material",
+      "description": "녹슨 금속판. 장치의 뼈대가 되고, 녹이면 톱니가 된다.",
+      "props": {
+        "seal": 2,
+        "weight": 2,
+        "frame": true
+      }
+    },
+    {
+      "id": "star_fragment",
+      "name": "별 기록 조각",
+      "category": "material",
+      "description": "한 해의 별 위치를 새긴 은판 조각."
+    },
+    {
+      "id": "softening_tonic",
+      "name": "연화제",
+      "category": "part",
+      "description": "단단한 유리 뿌리를 무르게 하는 약."
+    },
+    {
+      "id": "lens",
+      "name": "렌즈",
+      "category": "part",
+      "description": "파편을 녹여 만든 렌즈.",
+      "props": {
+        "light": 3,
+        "weight": 1
+      }
+    },
+    {
+      "id": "clear_lens",
+      "name": "맑은 렌즈",
+      "category": "part",
+      "description": "물빛 유리로 만든 투명한 렌즈.",
+      "props": {
+        "light": 5,
+        "weight": 1
+      }
+    },
+    {
+      "id": "gear_train",
+      "name": "기어열",
+      "category": "part",
+      "description": "톱니와 태엽을 맞물린 구동 장치. 뼈대로도 쓴다.",
+      "props": {
+        "pump": 3,
+        "pull": 3,
+        "weight": 3,
+        "frame": true
+      }
+    },
+    {
+      "id": "control_card",
+      "name": "제어 카드",
+      "category": "part",
+      "description": "천공 카드에 코일을 감아 만든 제어 장치."
+    },
+    {
+      "id": "glow_cell",
+      "name": "빛 전지",
+      "category": "part",
+      "description": "나방 가루가 코일 안에서 빛과 전기를 낸다.",
+      "props": {
+        "light": 1,
+        "power": 4,
+        "weight": 1
+      }
+    }
+  ]
+}

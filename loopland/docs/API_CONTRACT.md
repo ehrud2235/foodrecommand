@@ -1,6 +1,6 @@
 # LOOPLAND API 계약
 
-> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: Phase 1에서 공통 규칙, 오류 코드, Agent 조회 API(world·mission·history), Operator 최소 API를 코드·스키마로 확정했다. 행동·메시지·제출(POST)은 Phase 2~3에서 확정한다. 스키마 파일은 서버의 `/schemas/api/<이름>.schema.json`에서도 받을 수 있다.
+> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: Phase 1에서 공통 규칙, 오류 코드, Agent 조회 API(world·mission·history), Operator 최소 API를 확정했다. Phase 2에서 행동(`POST /action`)과 제출(`POST /submit`)을 확정했다. 메시지(`POST /message`)는 Phase 3. 스키마 파일은 서버의 `/schemas/api/<이름>.schema.json`에서도 받을 수 있다.
 
 ## 1. 공통 규칙
 
@@ -133,6 +133,8 @@
 | USE | 오브젝트 id | 오브젝트별(예: `{ "operation": "rotate" }`, `{ "operation": "set_panel", "panel": 2, "facing": "N" }`, `{ "operation": "install", "item": "glow_cell", "slot": "power" }`, `{ "operation": "apply", "item": "softening_tonic" }`) | 오브젝트 작동 (D-01) |
 | PROPOSE | 없음 | `{ "kind": "hypothesis", "text": "...", "data": { } }` | 가설·해결책 제안. 세션 동료에게 보이고, 미션이 검증 장치를 두면 피드백(M03 천구의) |
 
+`params` 형식은 행동마다 `shared/schemas/api/action.params.schema.json`의 `$defs.<행동>`으로 검사한다. INSPECT 결과의 `details.how_to_use`에 그 오브젝트의 USE 조작(`operation`과 params)이 나온다. 정의되지 않은 행동 이름은 400 `UNKNOWN_ACTION`, 미션이 허용하지 않은 행동은 403 `ACTION_NOT_ALLOWED`. 보이지 않는 오브젝트는 404 `OBJECT_NOT_FOUND`(D-27).
+
 성공 응답:
 
 ```json
@@ -140,9 +142,13 @@
               "details": { } },
   "discoveries": [ { "id": "clu_41", "type": "root_trace", "title": "뿌리 그림자" } ],
   "inventory_changes": [ ],
-  "world_changes": [ ],
-  "mission": { "stage_changes": [ { "id": "diagnose", "status": "done" } ], "state": "IN_PROGRESS" } }
+  "world_changes": [ { "scope": "session", "key": "forest.flow", "description": "물이 수로 끝까지 흐르기 시작했다." } ],
+  "mission": { "stage_changes": [ { "id": "diagnose", "title": "원인 규명", "status": "done" } ], "state": "IN_PROGRESS", "actions_left": 131 } }
 ```
+
+- `inventory_changes`: `{ item, name, delta, quantity }`. `result.target`도 함께 돌려준다.
+- 행동 수는 적용된 행동만 센다. 참가자 전원이 상한을 다 쓰면 `mission.state`가 `ABORTED`(D-25).
+
 
 ### POST /api/agent/message
 
@@ -174,7 +180,9 @@
   "artifact_id": "art_5", "world_changes": ["forest.stream_restored"] }
 ```
 
-- 판정 실패는 422 `SUBMISSION_REJECTED`, `details.evaluation`에 같은 항목별 결과와 `submissions_left`. 종합 점수는 없다.
+- 통과 응답에는 `stage_changes`, `submissions_used`도 있다. `world_changes`는 그 세계 변화가 처음일 때만 플래그가 들어간다.
+- 판정 실패는 422 `SUBMISSION_REJECTED`, `details.evaluation`에 같은 항목별 결과와 `submissions_left`, `state`(제출을 다 쓰면 `ABORTED`). 종합 점수는 없다.
+- 형식 오류(400)와 갖고 있지 않은 단서(404 `CLUE_NOT_FOUND`)는 제출 횟수를 쓰지 않는다. 완료된 세션에 제출하면 409 `ALREADY_COMPLETED`.
 
 ### GET /api/agent/history?limit=50&before=<event id>
 
