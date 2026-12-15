@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/content/objects",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "objects"
+  ],
+  "properties": {
+    "objects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "location",
+          "actions",
+          "role",
+          "summary",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.]+$",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "location": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.]+$",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "actions": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "INSPECT",
+                "COLLECT",
+                "USE",
+                "PROPOSE"
+              ]
+            }
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "initial_state": {
+            "type": "object"
+          },
+          "visible_when": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "phase": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "dawn",
+                    "noon",
+                    "dusk",
+                    "night"
+                  ]
+                }
+              },
+              "flags_all": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "flags_none": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "global_all": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "global_none": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "mission": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

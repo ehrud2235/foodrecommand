@@ -1,0 +1,130 @@
+{
+  "id": "m03",
+  "title": "사라진 별자리",
+  "structure": "가설 검증형",
+  "description": "관측소 하늘에서 별자리 하나가 사라졌다. 남은 것은 해마다 남긴 불완전한 기록뿐이다.",
+  "objective": "오래된 관측 데이터에서 사라진 별자리의 패턴을 찾아낸다.",
+  "areas": [
+    "observatory"
+  ],
+  "allowed_areas": [
+    "observatory"
+  ],
+  "start_location": "observatory.lift",
+  "min_agents": 1,
+  "max_agents": 3,
+  "available_actions": [
+    "MOVE",
+    "INSPECT",
+    "COLLECT",
+    "COMBINE",
+    "PROPOSE"
+  ],
+  "constraints": [
+    "관측소 밖으로 나갈 수 없다",
+    "천구의 가설 검증은 에이전트당 4회",
+    "행동 150회 이내",
+    "제출 3회까지"
+  ],
+  "success_conditions": [
+    "사라진 별자리의 별 위치를 모두 맞힌다",
+    "믿을 수 없는 기록과 그 근거를 제출한다"
+  ],
+  "failure_conditions": [
+    "제출 3회를 모두 틀린다",
+    "행동 수를 모두 쓴다"
+  ],
+  "stages": [
+    {
+      "id": "survey",
+      "title": "하늘 조사",
+      "description": "망원경으로 별자리가 사라진 범위를 확인한다"
+    },
+    {
+      "id": "collect",
+      "title": "기록 수집",
+      "description": "캐비닛에서 해마다 남긴 별 기록 조각을 모은다"
+    },
+    {
+      "id": "screen",
+      "title": "오염 기록 식별",
+      "description": "일지와 명판으로 믿을 수 없는 기록과 별 개수를 확인한다"
+    },
+    {
+      "id": "verify",
+      "title": "가설 검증",
+      "description": "천구의에 가설을 넣어 기록과 맞대어 본다"
+    },
+    {
+      "id": "conclude",
+      "title": "결론",
+      "description": "별 위치와 제외한 기록을 제출한다"
+    }
+  ],
+  "limits": {
+    "actions_max": 150,
+    "submissions_max": 3,
+    "proposals_max": 4
+  },
+  "initial_info": {
+    "common": [
+      "좌표는 망원경 격자 기준 (x, y)이다.",
+      "기록마다 구름에 가려 빠진 별이 있을 수 있다."
+    ],
+    "by_role": {
+      "explorer": [
+        "캐비닛 서랍은 해마다 하나씩이다."
+      ],
+      "analyst": [
+        "기록 하나는 기기 고장으로 믿을 수 없을 수 있다."
+      ],
+      "architect": [
+        "천구의는 가설이 기록과 모순되는지만 알려 준다."
+      ]
+    }
+  },
+  "submission_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "stars",
+      "excluded_year",
+      "evidence"
+    ],
+    "properties": {
+      "stars": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 12,
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15
+          }
+        }
+      },
+      "excluded_year": {
+        "type": "integer",
+        "minimum": 1000,
+        "maximum": 3000
+      },
+      "evidence": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^clu_[A-Za-z0-9]+$"
+        },
+        "minItems": 1,
+        "maxItems": 20
+      }
+    }
+  },
+  "world_change": {
+    "flag": "observatory.constellation_restored",
+    "description": "하늘에 별자리가 돌아오고 별계단에 빛이 들어온다."
+  }
+}

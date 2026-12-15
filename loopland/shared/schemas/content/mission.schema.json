@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/content/mission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "structure",
+    "description",
+    "objective",
+    "areas",
+    "allowed_areas",
+    "start_location",
+    "min_agents",
+    "max_agents",
+    "available_actions",
+    "constraints",
+    "success_conditions",
+    "failure_conditions",
+    "stages",
+    "limits",
+    "initial_info",
+    "submission_schema",
+    "world_change"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^m[0-9]{2}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "structure": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1
+    },
+    "areas": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.]+$",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "minItems": 1
+    },
+    "allowed_areas": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.]+$",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "minItems": 1
+    },
+    "start_location": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.]+$",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "min_agents": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "max_agents": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "slot_configs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "slot",
+            "allowed_areas",
+            "start_location"
+          ],
+          "properties": {
+            "slot": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "role": {
+              "enum": [
+                "explorer",
+                "analyst",
+                "architect"
+              ]
+            },
+            "allowed_areas": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9_.]+$",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "start_location": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.]+$",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      }
+    },
+    "available_actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "MOVE",
+          "INSPECT",
+          "COLLECT",
+          "COMBINE",
+          "CREATE",
+          "USE",
+          "PROPOSE"
+        ]
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "success_conditions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "failure_conditions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.]+$",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actions_max",
+        "submissions_max",
+        "proposals_max"
+      ],
+      "properties": {
+        "actions_max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "submissions_max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "proposals_max": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "initial_info": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "common"
+      ],
+      "properties": {
+        "common": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "by_role": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "submission_schema": {
+      "type": "object"
+    },
+    "world_change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flag",
+        "description"
+      ],
+      "properties": {
+        "flag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

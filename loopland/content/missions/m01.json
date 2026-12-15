@@ -1,0 +1,117 @@
+{
+  "id": "m01",
+  "title": "사라진 물길",
+  "structure": "원인 추적형",
+  "description": "유리숲의 수로가 말랐다. 물은 어디까지 흐르고 어디서 끊겼을까.",
+  "objective": "숲의 수로가 막힌 원인을 찾아 물의 흐름을 복구한다.",
+  "areas": [
+    "forest"
+  ],
+  "allowed_areas": [
+    "forest"
+  ],
+  "start_location": "forest.landing",
+  "min_agents": 1,
+  "max_agents": 3,
+  "available_actions": [
+    "MOVE",
+    "INSPECT",
+    "COLLECT",
+    "COMBINE",
+    "USE",
+    "PROPOSE"
+  ],
+  "constraints": [
+    "유리숲 밖으로 나갈 수 없다",
+    "행동 150회 이내",
+    "제출 3회까지"
+  ],
+  "success_conditions": [
+    "물이 수로 끝까지 흐른다",
+    "막힌 원인과 그 증거 단서를 제출한다"
+  ],
+  "failure_conditions": [
+    "제출 3회를 모두 틀린다",
+    "행동 수를 모두 쓴다"
+  ],
+  "stages": [
+    {
+      "id": "trace",
+      "title": "흐름 추적",
+      "description": "샘, 수문, 수로를 조사해 물이 어디서 끊기는지 찾는다"
+    },
+    {
+      "id": "diagnose",
+      "title": "원인 규명",
+      "description": "빛의 위상을 바꿔 가며 막힌 원인의 증거를 찾는다"
+    },
+    {
+      "id": "repair",
+      "title": "복구",
+      "description": "원인을 없애 물이 흐르게 한다"
+    },
+    {
+      "id": "report",
+      "title": "보고",
+      "description": "원인, 증거, 한 일을 제출한다"
+    }
+  ],
+  "limits": {
+    "actions_max": 150,
+    "submissions_max": 3,
+    "proposals_max": 4
+  },
+  "initial_info": {
+    "common": [
+      "수로는 이슬 샘에서 시작해 수문을 지나 착륙장 쪽으로 흐른다.",
+      "태양 프리즘을 돌리면 숲의 빛이 바뀌고, 빛에 따라 보이는 것이 달라진다."
+    ],
+    "by_role": {
+      "explorer": [
+        "숲의 장소를 하나씩 돌며 조사하는 것이 빠르다."
+      ],
+      "analyst": [
+        "물자국은 물이 마지막으로 닿은 높이를 알려 준다."
+      ],
+      "architect": [
+        "막힌 것을 없애려면 숲에서 구할 수 있는 재료를 조합해야 할 수도 있다."
+      ]
+    }
+  },
+  "submission_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "cause",
+      "evidence",
+      "fix_summary"
+    ],
+    "properties": {
+      "cause": {
+        "enum": [
+          "root_knot",
+          "shard_pile",
+          "mirror_misaligned"
+        ]
+      },
+      "evidence": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^clu_[A-Za-z0-9]+$"
+        },
+        "minItems": 1,
+        "maxItems": 20
+      },
+      "fix_summary": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      }
+    }
+  },
+  "world_change": {
+    "flag": "forest.stream_restored",
+    "description": "유리숲 수로에 물이 흐르고 물빛 유리를 모을 수 있게 된다."
+  }
+}

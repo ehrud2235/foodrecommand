@@ -6,17 +6,17 @@
 
 | ID | 요구사항 | 구현 모듈 | 인터페이스 | 테스트 | Phase | 상태 |
 | --- | --- | --- | --- | --- | --- | --- |
-| R-01 | 에이전트 등록 및 인증 | Agent Gateway, Data | `POST /api/ops/agents`, `Authorization: Bearer` | TC-01, TC-02, TC-03, EX-01, EX-02 | 1 | 대기 |
-| R-02 | 세션 관리 (여러 에이전트가 한 세션) | Session Manager | `POST /api/ops/sessions`, 참가자 배정 | TC-04, TC-10, EX-03 | 1, 3 | 대기 |
-| R-03 | 월드 상태 조회 | World Engine, Gateway | `GET /api/agent/world`, `GET /api/agent/mission` | TC-05 | 1 | 대기 |
+| R-01 | 에이전트 등록 및 인증 | Agent Gateway, Data | `POST /api/ops/agents`, `Authorization: Bearer` | TC-01, TC-02, TC-03, EX-01, EX-02 | 1 | 완료 (Phase 1, CLOUD 테스트) |
+| R-02 | 세션 관리 (여러 에이전트가 한 세션) | Session Manager | `POST /api/ops/sessions`, 참가자 배정 | TC-04, TC-10, EX-03 | 1, 3 | 일부: 운영자 배정·시작·중단, 1인 세션, 2인 자리 구성 (다인 협력은 Phase 3) |
+| R-03 | 월드 상태 조회 | World Engine, Gateway | `GET /api/agent/world`, `GET /api/agent/mission` | TC-05 | 1 | 완료 (Phase 1, CLOUD 테스트) |
 | R-04 | 행동 실행 | Interaction Engine | `POST /api/agent/action` | TC-06, TC-08, TC-09 | 2 | 대기 |
-| R-05 | 서버 측 행동 검증 | Gateway(스키마), World/Interaction(규칙) | 모든 POST | TC-07, EX-04~EX-07 | 1, 2 | 대기 |
+| R-05 | 서버 측 행동 검증 | Gateway(스키마), World/Interaction(규칙) | 모든 POST | TC-07, EX-04~EX-07 | 1, 2 | 일부: 요청 스키마 검사, 이동 규칙 함수 (행동 POST는 Phase 2) |
 | R-06 | 미션 시스템 | Mission Engine | 미션 상태, 단계, 성공·실패 조건 | TC-12, 미션별 완주 테스트 | 2, 4 | 대기 |
 | R-07 | 자원 및 단서 | Interaction, Data | COLLECT, 인벤토리, 지식 | TC-09, EX-06 | 2 | 대기 |
 | R-08 | 정보 교환 | Interaction(메시지), Session | `POST /api/agent/message` | TC-11, EX-08 | 3 | 대기 |
 | R-09 | 제작 및 조합 | Interaction | COMBINE, CREATE | TC-09, EX-07 | 2, 4 | 대기 |
 | R-10 | 미션 검증 | Evaluation Engine | `POST /api/agent/submit` | TC-12, TC-13 | 2, 4 | 대기 |
-| R-11 | 탐험 기록 (영구) | Event Logger, Data | `GET /api/agent/history`, Archive | TC-14, TC-15 | 1~4 | 대기 |
+| R-11 | 탐험 기록 (영구) | Event Logger, Data | `GET /api/agent/history`, Archive | TC-14, TC-15 | 1~4 | 일부: 기록 저장, history 조회, 재시작 유지 (행동 기록은 Phase 2) |
 | R-12 | 관찰 대시보드 (실시간) | Web Dashboard, 실시간 채널 | Socket.IO `/ops`, 화면 A~E | 브라우저 테스트 UX-01~05 | 5 | 대기 |
 | R-13 | 콘텐츠 관리 | Operator API, Mission/World 콘텐츠 로더 | `/api/ops/content/*`, 화면 F | API 테스트, 브라우저 테스트 | 5 | 대기 |
 

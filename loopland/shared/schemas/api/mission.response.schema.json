@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/api/mission.response",
+  "type": "object",
+  "required": [
+    "mission",
+    "state",
+    "stages",
+    "limits",
+    "slot",
+    "participants",
+    "inbox"
+  ],
+  "properties": {
+    "mission": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "objective",
+        "constraints",
+        "initial_info",
+        "allowed_areas",
+        "available_actions",
+        "success_conditions",
+        "submission_schema"
+      ]
+    },
+    "state": {
+      "enum": [
+        "AVAILABLE",
+        "ACCEPTED",
+        "IN_PROGRESS",
+        "SUBMITTED",
+        "COMPLETED",
+        "ABORTED"
+      ]
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "locked",
+              "active",
+              "done"
+            ]
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object"
+    },
+    "slot": {
+      "type": "object"
+    },
+    "participants": {
+      "type": "array"
+    },
+    "inbox": {
+      "type": "array"
+    }
+  }
+}

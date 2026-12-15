@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/api/message.request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "to",
+    "type"
+  ],
+  "properties": {
+    "to": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "type": {
+      "enum": [
+        "text",
+        "discovery"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "clues": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^clu_[A-Za-z0-9]+$"
+      },
+      "maxItems": 10,
+      "uniqueItems": true
+    },
+    "client_meta": {
+      "$ref": "action.request#/properties/client_meta"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "discovery"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "clues"
+        ],
+        "properties": {
+          "clues": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "text"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
+}

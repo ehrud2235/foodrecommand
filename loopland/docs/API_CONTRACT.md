@@ -1,6 +1,6 @@
 # LOOPLAND API 계약
 
-> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: 초안(Phase 1에서 스키마 파일로 확정).
+> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: Phase 1에서 공통 규칙, 오류 코드, Agent 조회 API(world·mission·history), Operator 최소 API를 코드·스키마로 확정했다. 행동·메시지·제출(POST)은 Phase 2~3에서 확정한다. 스키마 파일은 서버의 `/schemas/api/<이름>.schema.json`에서도 받을 수 있다.
 
 ## 1. 공통 규칙
 
@@ -9,7 +9,8 @@
 - 상태를 바꾸는 Agent POST(`action`, `message`, `submit`)는 `Idempotency-Key` 헤더(8~64자, 영문·숫자·`-_`)가 필수다. 24시간 보관.
   - 같은 키 + 같은 본문: 처음 응답을 그대로 반환하고 `meta.replayed: true`.
   - 같은 키 + 다른 본문: 409 `IDEMPOTENCY_CONFLICT`.
-- 본문 최대 16KB. 넘으면 413 `PAYLOAD_TOO_LARGE`.
+- 본문 최대 16KB. 넘으면 413 `PAYLOAD_TOO_LARGE`. 깨진 JSON은 400 `INVALID_REQUEST`.
+- 요청 빈도: 에이전트마다 1분에 120회(환경변수 `LOOPLAND_RATE_LIMIT`로 변경). 넘으면 429 `RATE_LIMITED`와 `Retry-After` 헤더(D-20).
 
 ### 응답 틀
 
@@ -43,8 +44,12 @@
 | 403 | RECIPIENT_NOT_IN_SESSION | 같은 세션이 아닌 상대에게 메시지 |
 | 404 | OBJECT_NOT_FOUND | 없는 오브젝트 id |
 | 404 | ITEM_NOT_FOUND / CLUE_NOT_FOUND | 갖고 있지 않은 자원·단서를 사용 |
+| 404 | AGENT_NOT_FOUND / SESSION_NOT_FOUND / MISSION_NOT_FOUND | 운영자 API: 없는 에이전트·세션·미션 id |
+| 404 | NOT_FOUND | 없는 API 경로 |
 | 409 | NO_ACTIVE_SESSION | 배정된 세션이 없음 |
 | 409 | SESSION_CLOSED | 완료·중단된 세션에 행동 |
+| 409 | SESSION_STATE | 운영자: 지금 세션 상태에서 할 수 없는 전환(이미 시작한 세션 다시 시작, 끝난 세션 중단 등) |
+| 409 | AGENT_BUSY | 운영자: 이미 진행 중인 다른 세션에 배정된 에이전트를 새 세션에 넣음 |
 | 409 | NOT_ADJACENT | 이웃하지 않은 장소로 이동 |
 | 409 | PATH_BLOCKED | 닫힌 통로 |
 | 409 | OBJECT_NOT_HERE | 다른 장소의 오브젝트 |
@@ -55,6 +60,7 @@
 | 409 | STATION_REQUIRED | 작업대·용광로 앞이 아님 |
 | 409 | IDEMPOTENCY_CONFLICT | 같은 키, 다른 본문 |
 | 409 | ALREADY_COMPLETED | 이미 완료된 미션에 제출 |
+| 409 | NAME_TAKEN | 운영자: 이미 쓰는 에이전트 이름으로 등록 |
 | 413 | PAYLOAD_TOO_LARGE | 본문 16KB 초과 |
 | 422 | SUBMISSION_REJECTED | 제출 형식은 맞지만 판정 실패(평가 결과는 `details.evaluation`) |
 | 429 | RATE_LIMITED | 분당 요청 상한. `details.retry_after_ms` |
@@ -172,18 +178,23 @@
 
 ### GET /api/agent/history?limit=50&before=<event id>
 
-자기 이벤트만 최신순. `{ "events": [ { "id": "evt_..", "at": "...", "session_id": "...", "type": "action", "action": "INSPECT", "target": "root_knot", "ok": true, "summary": "..." } ], "next_before": "evt_.." }`
+자기 이벤트만 최신순. `limit`은 1~100(기본 50), `before`는 이벤트 id(정수, D-18). 다음 쪽이 없으면 `next_before: null`.
+
+`{ "events": [ { "id": 128, "at": "...", "session_id": "...", "type": "action", "action": "INSPECT", "target": "root_knot", "ok": true, "code": null, "summary": "...", "tick": 12 } ], "next_before": 127 }`
+
+`type`: action, message, submit, stage, world_change, session, agent(상태 변화), operator, auth, error.
 
 ## 3. Operator API (대시보드용, 요약)
 
 | 메서드 · 경로 | 하는 일 |
 | --- | --- |
 | GET /api/ops/overview | 화면 A 수치와 목록 |
-| GET /api/ops/agents · POST /api/ops/agents | 에이전트 목록 · 등록(응답에 토큰 1회) |
+| GET /api/ops/agents · POST /api/ops/agents | 에이전트 목록 · 등록 `{ display_name, provider?, capability? }`(응답에 토큰 1회) |
+| GET /api/ops/agents/:id | 에이전트 상세 |
 | POST /api/ops/agents/:id/rotate-token · POST /api/ops/agents/:id/disable | 토큰 재발급 · 비활성화 |
 | GET /api/ops/missions · PATCH /api/ops/missions/:id | 미션 목록 · 활성화, 제목·설명·제한값 수정 (R-13) |
 | GET /api/ops/content | 지역, 장소, 오브젝트, 자원, 조합법 정의 열람 |
-| GET /api/ops/sessions · POST /api/ops/sessions | 세션 목록 · 생성 `{ mission_id, seed?, participants: [ { agent_id, slot } ] }` |
+| GET /api/ops/sessions · POST /api/ops/sessions | 세션 목록 · 생성 `{ mission_id, seed?, participants: [ { agent_id, role? } ] }` (참가 자리 번호는 배열 순서대로 1부터, 역할을 빼면 미션의 자리 설정이나 explorer·analyst·architect 순) |
 | POST /api/ops/sessions/:id/start · /abort | 시작(ACCEPTED) · 중단(ABORTED) |
 | GET /api/ops/sessions/:id | 세션 상세(세계 상태, 참가자, 단계, 오브젝트 상태) |
 | GET /api/ops/sessions/:id/events?after= | 행동 로그 |
@@ -191,6 +202,8 @@
 | GET /api/ops/archive · GET /api/ops/gallery · PATCH /api/ops/gallery/:id | 기록 · 결과물 · 운영자 메모 |
 | POST /api/ops/runs · DELETE /api/ops/runs/:id | 실행기 시작 · 중지 (D-02) |
 | GET /api/ops/metrics?session= | 9-5 관찰 지표(행동 다양성, 미탐험 비율, 공유 빈도, 거부 비율 등) |
+
+Phase 1에서 구현한 것: agents(목록·등록·상세·토큰 재발급·비활성화), sessions(목록·생성·상세·시작·중단 `{ reason? }`), missions(목록·수정), world(조회). 나머지는 Phase 2~6.
 
 Socket.IO 네임스페이스 `/ops`(auth: 운영자 키). 서버 → 대시보드 이벤트: `event`(로그 한 줄), `agent_status`, `session_update`, `world_change`. 세션별 방(`session:<id>`)에 들어가면 그 세션 것만 받는다.
 

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/api/envelope",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "ok",
+        "data",
+        "meta"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "type": "object"
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "ok",
+        "error",
+        "meta"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z_]+$"
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            },
+            "hint": {
+              "type": "string"
+            },
+            "details": {
+              "type": "object"
+            }
+          }
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "meta": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "server_time"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "server_time": {
+          "type": "string"
+        },
+        "session_tick": {
+          "type": "integer"
+        },
+        "replayed": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

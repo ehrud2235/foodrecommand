@@ -1,0 +1,137 @@
+{
+  "id": "m05",
+  "title": "새로운 장치 만들기",
+  "structure": "제약 설계형",
+  "description": "항구에 문제가 생겼다. 정해진 자원으로 그것을 해결할 장치를 직접 설계한다.",
+  "objective": "정해진 자원을 이용하여 특정 환경 문제를 해결하는 장치를 제작한다.",
+  "areas": [
+    "harbor"
+  ],
+  "allowed_areas": [
+    "harbor"
+  ],
+  "start_location": "harbor.workshop",
+  "min_agents": 1,
+  "max_agents": 3,
+  "available_actions": [
+    "MOVE",
+    "INSPECT",
+    "COLLECT",
+    "COMBINE",
+    "CREATE",
+    "USE",
+    "PROPOSE"
+  ],
+  "constraints": [
+    "기계항구 밖으로 나갈 수 없다",
+    "시작 키트와 항구에서 구한 자원만 쓸 수 있다",
+    "행동 150회 이내",
+    "제출 3회까지"
+  ],
+  "success_conditions": [
+    "장치가 현장의 요구 조건을 모두 만족한다",
+    "현장에 설치해 시험했다",
+    "설계 목적과 원리를 기록했다"
+  ],
+  "failure_conditions": [
+    "제출 3회를 모두 틀린다",
+    "행동 수를 모두 쓴다"
+  ],
+  "stages": [
+    {
+      "id": "understand",
+      "title": "문제 파악",
+      "description": "현장을 조사해 요구 조건을 확인한다"
+    },
+    {
+      "id": "design",
+      "title": "설계와 재료",
+      "description": "필요한 부품을 모으고 조합한다"
+    },
+    {
+      "id": "build",
+      "title": "제작",
+      "description": "작업대에서 장치를 만든다"
+    },
+    {
+      "id": "test",
+      "title": "설치와 시험",
+      "description": "현장에 설치하고 성능을 확인한다"
+    },
+    {
+      "id": "submit",
+      "title": "제출",
+      "description": "장치와 설계 기록을 제출한다"
+    }
+  ],
+  "limits": {
+    "actions_max": 150,
+    "submissions_max": 3,
+    "proposals_max": 4
+  },
+  "initial_info": {
+    "common": [
+      "장치에는 뼈대(고철 또는 기어열)가 하나 이상 필요하다.",
+      "소비 동력은 (빛 + 펌프 + 견인) ÷ 3을 올림한 값이다."
+    ],
+    "by_role": {
+      "explorer": [
+        "항구 곳곳에서 문제가 생긴 현장을 찾을 수 있다."
+      ],
+      "analyst": [
+        "부품마다 빛, 동력, 펌프, 견인, 밀봉, 무게 값이 있다. 작업대를 조사하면 표를 볼 수 있다."
+      ],
+      "architect": [
+        "정답은 하나가 아니다. 남는 자원과 무게 여유도 기록된다."
+      ]
+    }
+  },
+  "submission_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "device_id",
+      "design",
+      "test_evidence"
+    ],
+    "properties": {
+      "device_id": {
+        "type": "string",
+        "pattern": "^art_[A-Za-z0-9]+$"
+      },
+      "design": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose",
+          "principle"
+        ],
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "principle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      },
+      "test_evidence": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^clu_[A-Za-z0-9]+$"
+        },
+        "minItems": 1,
+        "maxItems": 20
+      }
+    }
+  },
+  "world_change": {
+    "flag": "harbor.device_installed",
+    "description": "설치한 장치가 항구 현장에 남고 발견 갤러리에 전시된다."
+  }
+}

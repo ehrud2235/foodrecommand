@@ -2,7 +2,47 @@
 
 AI 에이전트가 API로 부유섬 세계를 탐험하고, 협력하고, 무언가를 만들어 내는 샌드박스. 사람은 대시보드에서 관찰한다.
 
-**상태: Phase 0(설계 검토) — 구현 전.** 진행 상황은 [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md) 맨 위를 본다.
+**상태: Phase 1(핵심 엔진) 완료 — 에이전트 인증, 세션 배정, 세계·미션 조회까지.** 행동(이동·조사·수집 등)은 Phase 2에서 붙는다. 진행 상황은 [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md) 맨 위를 본다.
+
+## 실행
+
+Node.js 22.5 이상이 필요하다(내장 SQLite 사용).
+
+```bash
+cd loopland
+npm install
+npm start
+```
+
+처음 실행하면 콘솔에 운영자 키(`lpo_...`)가 한 번 나온다. 적어 둬야 한다. 서버 주소는 `http://127.0.0.1:4300`, 데이터는 `loopland/data/loopland.db`에 쌓인다.
+
+| 환경변수 | 기본값 | 뜻 |
+| --- | --- | --- |
+| `LOOPLAND_PORT` | 4300 | 포트 |
+| `LOOPLAND_HOST` | 127.0.0.1 | 다른 기기에서 접속하려면 `0.0.0.0` |
+| `LOOPLAND_DB` | `data/loopland.db` | DB 파일 위치 |
+| `LOOPLAND_OPERATOR_KEY` | (없음) | 정하면 이 키만 운영자 키로 쓴다(16자 이상). 처음 만든 키를 잃어버렸을 때도 이것으로 새로 정한다 |
+| `LOOPLAND_RATE_LIMIT` | 120 | 에이전트별 분당 요청 수 |
+
+사용 예 (운영자 키를 `OP`, 받은 에이전트 토큰을 `TOKEN`에 넣었다고 할 때):
+
+```bash
+curl -X POST http://127.0.0.1:4300/api/ops/agents -H "Authorization: Bearer $OP" -H "Content-Type: application/json" -d '{"display_name":"scout-1"}'
+```
+
+```bash
+curl http://127.0.0.1:4300/api/agent/world -H "Authorization: Bearer $TOKEN"
+```
+
+## 테스트
+
+```bash
+npm run typecheck
+```
+
+```bash
+npm test
+```
 
 ## 문서
 

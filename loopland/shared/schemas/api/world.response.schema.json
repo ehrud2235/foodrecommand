@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/api/world.response",
+  "type": "object",
+  "required": [
+    "agent",
+    "session",
+    "location",
+    "objects",
+    "agents_here",
+    "inventory",
+    "clues",
+    "environment"
+  ],
+  "properties": {
+    "agent": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "role",
+        "status"
+      ]
+    },
+    "session": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "location": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "id",
+        "area",
+        "name",
+        "description",
+        "exits"
+      ]
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "actions"
+        ]
+      }
+    },
+    "agents_here": {
+      "type": "array"
+    },
+    "inventory": {
+      "type": "array"
+    },
+    "clues": {
+      "type": "array"
+    },
+    "environment": {
+      "type": "object"
+    },
+    "area_map": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

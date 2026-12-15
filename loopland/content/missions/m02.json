@@ -1,0 +1,131 @@
+{
+  "id": "m02",
+  "title": "멈춰버린 항구",
+  "structure": "조립 순서 추론형",
+  "description": "항구의 화물 크레인이 멈췄다. 모듈 세 개를 만들고 올바른 순서로 끼워야 다시 돈다.",
+  "objective": "항구의 자동화 장치(화물 크레인)를 다시 작동시킨다.",
+  "areas": [
+    "harbor",
+    "forest"
+  ],
+  "allowed_areas": [
+    "harbor",
+    "forest"
+  ],
+  "start_location": "harbor.pier",
+  "min_agents": 1,
+  "max_agents": 3,
+  "available_actions": [
+    "MOVE",
+    "INSPECT",
+    "COLLECT",
+    "COMBINE",
+    "USE",
+    "PROPOSE"
+  ],
+  "constraints": [
+    "기계항구와 유리숲만 갈 수 있다",
+    "부품 수량이 정해져 있다",
+    "행동 150회 이내",
+    "제출 3회까지"
+  ],
+  "success_conditions": [
+    "크레인이 가동된다",
+    "설치 순서와 그 근거 단서를 제출한다"
+  ],
+  "failure_conditions": [
+    "제출 3회를 모두 틀린다",
+    "행동 수를 모두 쓴다"
+  ],
+  "stages": [
+    {
+      "id": "diagnose",
+      "title": "진단",
+      "description": "크레인과 정비 장부를 조사해 필요한 모듈과 순서 단서를 찾는다"
+    },
+    {
+      "id": "gather",
+      "title": "부품 확보",
+      "description": "보관함, 고철, 유리숲의 재료를 모은다"
+    },
+    {
+      "id": "build",
+      "title": "모듈 제작",
+      "description": "동력, 구동, 제어 모듈을 조합한다"
+    },
+    {
+      "id": "install",
+      "title": "설치",
+      "description": "모듈을 올바른 순서로 크레인에 설치한다"
+    },
+    {
+      "id": "run",
+      "title": "가동 확인",
+      "description": "크레인을 가동하고 작동을 확인한다"
+    }
+  ],
+  "limits": {
+    "actions_max": 150,
+    "submissions_max": 3,
+    "proposals_max": 4
+  },
+  "initial_info": {
+    "common": [
+      "크레인에는 동력(power), 구동(motion), 제어(control) 슬롯이 있다.",
+      "작업대와 용광로는 작업장에 있다."
+    ],
+    "by_role": {
+      "explorer": [
+        "유리숲은 구름다리 건너편이다."
+      ],
+      "analyst": [
+        "정비 기록은 보통 순서에 관한 규칙을 남긴다."
+      ],
+      "architect": [
+        "모자란 톱니는 고철을 녹여 만들 수 있다."
+      ]
+    }
+  },
+  "submission_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "install_order",
+      "evidence",
+      "report"
+    ],
+    "properties": {
+      "install_order": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "power",
+            "motion",
+            "control"
+          ]
+        },
+        "minItems": 3,
+        "maxItems": 3,
+        "uniqueItems": true
+      },
+      "evidence": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^clu_[A-Za-z0-9]+$"
+        },
+        "minItems": 1,
+        "maxItems": 20
+      },
+      "report": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      }
+    }
+  },
+  "world_change": {
+    "flag": "harbor.power_restored",
+    "description": "케이블 리프트에 전력이 들어와 항구와 관측소가 이어진다."
+  }
+}

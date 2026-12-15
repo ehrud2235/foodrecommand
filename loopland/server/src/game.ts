@@ -1,0 +1,201 @@
+// 서버 모듈을 엮는 곳. Gateway와 Operator API는 이 객체만 쓴다.
+import type { Content } from './content/loader.ts';
+import { json, type Store } from './data/store.ts';
+import { EventLogger } from './log/events.ts';
+import { WorldEngine } from './world/world.ts';
+import { MissionCatalog } from './mission/missions.ts';
+import { AgentRegistry, COLLAB_WINDOW_MS, type AgentRow } from './session/agents.ts';
+import { SessionManager, type ParticipantRow, type SessionRow } from './session/sessions.ts';
+import { GameError } from '../../shared/errors.ts';
+
+export class Game {
+  readonly logger: EventLogger;
+  readonly world: WorldEngine;
+  readonly missions: MissionCatalog;
+  readonly agents: AgentRegistry;
+  readonly sessions: SessionManager;
+
+  constructor(readonly store: Store, readonly content: Content, readonly now: () => Date) {
+    this.logger = new EventLogger(store, now);
+    this.world = new WorldEngine(store, content, now);
+    this.missions = new MissionCatalog(store, content);
+    this.agents = new AgentRegistry(store, now);
+    this.sessions = new SessionManager(store, this.world, this.missions, this.agents, this.logger, now);
+    store.tx(() => {
+      this.missions.sync();
+      this.world.global();
+    });
+  }
+
+  // ---------- 조회 ----------
+
+  inventory(sessionId: string, agentId: string) {
+    return this.store.all('SELECT item, category, quantity, data FROM resources WHERE session_id = ? AND owner_agent_id = ? AND quantity > 0 ORDER BY item', sessionId, agentId)
+      .map((r) => ({ item: String(r.item), category: String(r.category), quantity: Number(r.quantity), ...(r.data ? { data: json.parse(r.data, {}) } : {}) }));
+  }
+
+  clues(sessionId: string, agentId: string) {
+    return this.store.all('SELECT discovery_id, clue_type, title, data, origin_agent_id, received_from, source_object FROM discoveries WHERE session_id = ? AND holder_agent_id = ? ORDER BY created_at, discovery_id', sessionId, agentId)
+      .map((r) => ({
+        id: String(r.discovery_id), type: String(r.clue_type), title: String(r.title), data: json.parse(r.data, {}),
+        from: r.received_from ? String(r.received_from) : 'self', found_by: String(r.origin_agent_id), source: r.source_object ?? null,
+      }));
+  }
+
+  private recentlyMessaged(sessionId: string, agentId: string): boolean {
+    const since = new Date(this.now().getTime() - COLLAB_WINDOW_MS).toISOString();
+    return !!this.store.get(`SELECT 1 AS x FROM messages WHERE session_id = ? AND timestamp >= ? AND (sender_id = ? OR recipient_id = ? OR recipient_id = 'all') LIMIT 1`,
+      sessionId, since, agentId, agentId);
+  }
+
+  collaborating(sessionId: string, agentId: string): boolean {
+    return this.sessions.participants(sessionId).length > 1 && this.recentlyMessaged(sessionId, agentId);
+  }
+
+  /** 인증된 요청마다 부른다. 마지막 활동과 상태를 갱신하고, 상태가 바뀌면 기록한다.
+   *  ok: 행동 요청의 적용 여부(조회 요청은 생략). */
+  noteRequest(agentId: string, outcome: { ok?: boolean; action?: string | null } = {}) {
+    const cur = this.sessions.current(agentId);
+    const state = cur?.session.state ?? null;
+    const live = state === 'IN_PROGRESS' || state === 'SUBMITTED';
+    const { before, after } = this.agents.touch(agentId, {
+      ok: outcome.ok, action: outcome.action, sessionState: state,
+      collaborating: live && cur ? this.collaborating(cur.session.session_id, agentId) : false,
+    });
+    const sessionId = cur && state !== 'COMPLETED' && state !== 'ABORTED' ? cur.session.session_id : null;
+    const change = (from: string, to: string) => {
+      this.logger.log({ type: 'agent', agent_id: agentId, session_id: sessionId, ok: true, action: 'STATUS', summary: `상태 ${from} → ${to}`, payload: { from, to } });
+      this.store.afterCommit(() => this.logger.bus.emit('agent_status', { agent_id: agentId, status: to, session_id: sessionId }));
+    };
+    if (before === 'DISCONNECTED') {
+      change('DISCONNECTED', 'CONNECTING');
+      change('CONNECTING', after);
+    } else if (before !== after) {
+      change(before, after);
+    }
+    return after;
+  }
+
+  agentPublic(a: AgentRow) {
+    return { id: a.agent_id, name: a.display_name, role: a.role, status: this.agents.effectiveStatus(a) };
+  }
+
+  /** getWorldState(): GET /api/agent/world */
+  worldView(agentId: string) {
+    const a = this.agents.get(agentId);
+    const cur = this.sessions.current(agentId);
+    const empty = { agent: this.agentPublic(a), session: null, location: null, objects: [], agents_here: [], inventory: [], clues: [], environment: {}, area_map: null };
+    if (!cur) return empty;
+    const { session, participant } = cur;
+    const def = this.missions.def(session.mission_id);
+    const global = this.world.global();
+    const sw = this.world.session(session.session_id);
+    const loc = this.world.location(participant.location_id);
+    const ctx = { session: sw, global, missionId: session.mission_id };
+    const states = this.world.allObjectStates(session.session_id);
+    const others = this.sessions.participants(session.session_id).filter((p) => p.agent_id !== agentId && p.location_id === loc.id);
+    return {
+      agent: { ...this.agentPublic(a), role: participant.role },
+      session: { id: session.session_id, mission_id: session.mission_id, mission_title: def.title, state: session.state, tick: session.tick },
+      location: {
+        id: loc.id, area: loc.area, area_name: this.content.areas.get(loc.area)!.name, name: loc.name, description: loc.description,
+        exits: this.world.exits(loc.id, participant.allowed_areas, global),
+      },
+      environment: { area: loc.area, ...(loc.area === 'forest' ? { light_phase: sw.light_phase } : {}) },
+      objects: this.world.visibleObjects(loc.id, ctx).map((o) => ({
+        id: o.id, name: o.name, summary: this.objectSummary(o.id, states[o.id] ?? {}, ctx, o.summary), actions: o.actions,
+      })),
+      agents_here: others.map((p) => {
+        const oa = this.agents.get(p.agent_id);
+        return { id: oa.agent_id, name: oa.display_name, role: p.role };
+      }),
+      inventory: this.inventory(session.session_id, agentId),
+      clues: this.clues(session.session_id, agentId),
+      area_map: this.world.areaMap(loc.area),
+    };
+  }
+
+  /** 오브젝트 한 줄 설명. 미션 메커닉이 상태에 따라 바꿀 수 있다(Phase 2). */
+  objectSummary(_objectId: string, _state: Record<string, unknown>, _ctx: unknown, fallback: string): string {
+    return fallback;
+  }
+
+  /** GET /api/agent/mission */
+  missionView(agentId: string) {
+    const cur = this.sessions.current(agentId);
+    if (!cur) {
+      throw new GameError('NO_ACTIVE_SESSION', '배정된 탐험 세션이 없다.', '운영자가 세션을 만들고 시작할 때까지 기다려라.');
+    }
+    const { session, participant } = cur;
+    const def = this.missions.def(session.mission_id);
+    const parts = this.sessions.participants(session.session_id);
+    return {
+      mission: {
+        id: def.id, title: def.title, structure: def.structure, description: def.description, objective: def.objective,
+        area_ids: def.areas, allowed_areas: participant.allowed_areas, available_actions: def.available_actions,
+        constraints: def.constraints, success_conditions: def.success_conditions, failure_conditions: def.failure_conditions,
+        initial_info: [...def.initial_info.common, ...(def.initial_info.by_role?.[participant.role] ?? [])],
+        submission_schema: def.submission_schema,
+      },
+      session_id: session.session_id,
+      seed: session.seed,
+      state: session.state,
+      stages: session.stages,
+      limits: {
+        actions_used: participant.actions_used, actions_max: def.limits.actions_max,
+        submissions_used: session.submissions_used, submissions_max: def.limits.submissions_max,
+        proposals_used: participant.proposals_used, proposals_max: def.limits.proposals_max,
+      },
+      slot: { index: participant.slot, role: participant.role, allowed_areas: participant.allowed_areas, start_location: participant.location_id },
+      participants: parts.filter((p) => p.agent_id !== agentId).map((p) => {
+        const oa = this.agents.get(p.agent_id);
+        return { id: oa.agent_id, name: oa.display_name, role: p.role, location: p.location_id, status: this.agents.effectiveStatus(oa) };
+      }),
+      inbox: this.inbox(session.session_id, agentId),
+      proposals: [],
+      last_evaluation: null,
+    };
+  }
+
+  /** 받은 메시지(안 읽은 것 + 최근 20개). 조회하면 읽음 처리. */
+  inbox(sessionId: string, agentId: string) {
+    const rows = this.store.all(
+      `SELECT m.*, r.read_at FROM messages m LEFT JOIN message_reads r ON r.message_id = m.message_id AND r.agent_id = ?
+       WHERE m.session_id = ? AND m.sender_id != ? AND (m.recipient_id = ? OR m.recipient_id = 'all')
+       ORDER BY m.timestamp DESC LIMIT 20`, agentId, sessionId, agentId, agentId);
+    const at = this.now().toISOString();
+    for (const r of rows) {
+      if (!r.read_at) this.store.run('INSERT OR IGNORE INTO message_reads (message_id, agent_id, read_at) VALUES (?,?,?)', String(r.message_id), agentId, at);
+    }
+    return rows.reverse().map((r) => ({
+      id: String(r.message_id), from: String(r.sender_id), to: String(r.recipient_id), type: String(r.message_type),
+      text: String(r.content), clues: json.parse(r.clue_ids, []), untrusted: true, unread: !r.read_at, at: String(r.timestamp),
+    }));
+  }
+
+  /** GET /api/agent/history */
+  history(agentId: string, limit: number, before?: number) {
+    const events = this.logger.forAgent(agentId, limit, before);
+    return {
+      events: events.map((e) => ({
+        id: e.event_id, at: e.at, session_id: e.session_id, type: e.type, action: e.action, target: e.target,
+        ok: e.ok, code: e.code, summary: e.summary, tick: e.tick,
+      })),
+      next_before: events.length === limit ? events[events.length - 1].event_id : null,
+    };
+  }
+
+  /** 대시보드·운영자용 세션 상세. */
+  sessionDetail(sessionId: string) {
+    const s: SessionRow = this.sessions.get(sessionId);
+    const def = this.missions.def(s.mission_id);
+    const parts: ParticipantRow[] = this.sessions.participants(sessionId);
+    return {
+      session: s,
+      mission: { id: def.id, title: def.title, structure: def.structure, objective: def.objective },
+      world: this.world.session(sessionId),
+      objects: this.world.allObjectStates(sessionId),
+      participants: parts.map((p) => ({ ...p, agent: this.agentPublic(this.agents.get(p.agent_id)), inventory: this.inventory(sessionId, p.agent_id), clues: this.clues(sessionId, p.agent_id) })),
+    };
+  }
+}
