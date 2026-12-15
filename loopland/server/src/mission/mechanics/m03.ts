@@ -131,9 +131,6 @@ registerMechanic('m03', {
     const exact = sameStars(stars, truth.stars);
     const types = new Set(s.evidenceTypes.values());
     const checks = globeProposals(v);
-    const sid = v.session.session_id;
-    const members = Number(v.store.get<{ n: number }>('SELECT COUNT(*) AS n FROM session_participants WHERE session_id = ?', sid)?.n ?? 1);
-    const received = Number(v.store.get<{ n: number }>('SELECT COUNT(*) AS n FROM discoveries WHERE session_id = ? AND received_from IS NOT NULL', sid)?.n ?? 0);
     const out: Criterion[] = [
       {
         id: 'goal', label: '별 위치', result: exact ? 'pass' : 'fail',
@@ -151,9 +148,6 @@ registerMechanic('m03', {
         id: 'verification', label: '가설 검증', result: 'info',
         note: `천구의 검증 ${checks.length}회${checks.some(verified) ? ', 정상 기록과 모두 맞는 가설 있음' : ''}`,
       },
-      members > 1
-        ? { id: 'exchange', label: '정보 교환', result: 'info', note: `메시지로 받은 단서 ${received}개` }
-        : { id: 'exchange', label: '정보 교환', result: 'n/a', note: '혼자 참가한 세션' },
     ];
     return out;
   },

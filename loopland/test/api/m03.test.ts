@@ -184,7 +184,10 @@ describe('M03 규칙', () => {
     const bad = await api.submit({ stars: unionOf(v.records, otherYear), excluded_year: otherYear, evidence: [evidence[1]] });
     assert.equal(bad.status, 422);
     const crit = (bad.body.error.details!.evaluation as { criteria: { id: string; result: string }[] }).criteria;
-    assert.deepEqual(['goal', 'excluded', 'evidence', 'exchange'].map((id) => crit.find((x) => x.id === id)!.result), ['fail', 'fail', 'fail', 'n/a']);
+    assert.deepEqual(['goal', 'excluded', 'evidence'].map((id) => crit.find((x) => x.id === id)!.result), ['fail', 'fail', 'fail']);
+    // 평가 항목 id는 겹치지 않는다(자원·정보 교환은 공통 코드가 붙인다)
+    assert.equal(new Set(crit.map((x) => x.id)).size, crit.length);
+    assert.equal(crit.find((x) => x.id === 'exchange')!.result, 'info');
     const ok = await api.submit(answer);
     assert.equal(ok.status, 200);
     assert.deepEqual(ok.body.data.world_changes, ['observatory.constellation_restored']);
