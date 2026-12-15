@@ -124,7 +124,7 @@
 | COLLECT | 오브젝트 id | `{ "quantity": 1 }` | 자원 수집. 수량·조건 제한 |
 | COMBINE | 없음 | `{ "inputs": [ { "item": "amber_resin", "quantity": 1 }, { "clue": "clu_31" } ] }` | 조합법에 맞으면 결과물(자원 또는 단서) |
 | CREATE | 없음 | `{ "blueprint": "device", "name": "...", "components": [ { "item": "lens", "quantity": 2 } ], "purpose": "...", "principle": "..." }` | 작업대 앞에서 결과물 제작 |
-| USE | 오브젝트 id | 오브젝트별(예: `{ "operation": "rotate" }`, `{ "operation": "set_panel", "panel": 2, "facing": "N" }`, `{ "operation": "install", "item": "glow_cell", "slot": "power" }`, `{ "operation": "apply", "item": "softening_tonic" }`) | 오브젝트 작동 (D-01 승인 대기) |
+| USE | 오브젝트 id | 오브젝트별(예: `{ "operation": "rotate" }`, `{ "operation": "set_panel", "panel": 2, "facing": "N" }`, `{ "operation": "install", "item": "glow_cell", "slot": "power" }`, `{ "operation": "apply", "item": "softening_tonic" }`) | 오브젝트 작동 (D-01) |
 | PROPOSE | 없음 | `{ "kind": "hypothesis", "text": "...", "data": { } }` | 가설·해결책 제안. 세션 동료에게 보이고, 미션이 검증 장치를 두면 피드백(M03 천구의) |
 
 성공 응답:
@@ -189,7 +189,7 @@
 | GET /api/ops/sessions/:id/events?after= | 행동 로그 |
 | GET /api/ops/world · POST /api/ops/world/reset | 전역 세계 상태 · 초기화 |
 | GET /api/ops/archive · GET /api/ops/gallery · PATCH /api/ops/gallery/:id | 기록 · 결과물 · 운영자 메모 |
-| POST /api/ops/runs · DELETE /api/ops/runs/:id | 실행기 시작 · 중지 (D-02 승인 대기) |
+| POST /api/ops/runs · DELETE /api/ops/runs/:id | 실행기 시작 · 중지 (D-02) |
 | GET /api/ops/metrics?session= | 9-5 관찰 지표(행동 다양성, 미탐험 비율, 공유 빈도, 거부 비율 등) |
 
 Socket.IO 네임스페이스 `/ops`(auth: 운영자 키). 서버 → 대시보드 이벤트: `event`(로그 한 줄), `agent_status`, `session_update`, `world_change`. 세션별 방(`session:<id>`)에 들어가면 그 세션 것만 받는다.

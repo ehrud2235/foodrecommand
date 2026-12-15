@@ -34,7 +34,7 @@
 | 테스트 | TC-06~TC-09, TC-12, TC-13, TC-14, EX-04~EX-07, EX-09, M01 시드별 완주(스크립트 에이전트) |
 | 커밋 | "LOOPLAND Phase 2: Mission 01 playable end to end" |
 
-\* USE는 D-01 승인 후. 승인되지 않으면 M01 해결 방식을 다시 설계한다.
+\* USE는 D-01(승인됨).
 
 ## Phase 3. 멀티 에이전트 협력
 

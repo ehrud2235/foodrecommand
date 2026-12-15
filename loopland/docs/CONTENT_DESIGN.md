@@ -59,7 +59,7 @@
 
 ## 3. 오브젝트 (29종, 모두 역할이 다름)
 
-행동: I = INSPECT(조사), C = COLLECT(수집), U = USE(작동, [DECISIONS.md](DECISIONS.md) D-01 승인 대기), P = PROPOSE 대상.
+행동: I = INSPECT(조사), C = COLLECT(수집), U = USE(작동, [DECISIONS.md](DECISIONS.md) D-01), P = PROPOSE 대상.
 
 | id | 이름 | 장소 | 행동 | 고유 역할 |
 | --- | --- | --- | --- | --- |
