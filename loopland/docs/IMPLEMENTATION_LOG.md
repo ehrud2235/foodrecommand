@@ -2,10 +2,10 @@
 
 ## 현재 상태 (다음 세션은 여기부터 읽는다)
 
-- 진행 Phase: **Phase 5 관찰 대시보드 — 완료**(커밋 "LOOPLAND Phase 5: operator dashboard and world observer"). 다음은 **Phase 6 안정성과 실행 환경**.
-- 다음 할 일 (IMPLEMENTATION_PLAN Phase 6): 6-1 예외·복구 보강(EX-10 연결 끊김·서버 재시작 뒤 실행기 이어 가기, 부하 에이전트 10개 동시, EX-13 깨진 JSON), 6-2 LLM 실행기 공급자(anthropic, openai: 키는 환경변수로만, 키가 없으면 스크립트 결과만 기록), 6-3 대시보드에서 실행기 시작·중지(`POST/DELETE /api/ops/runs`, D-02), 6-4 Windows 실행 파일(`windows-start.bat`: 설치·빌드·실행)과 Dockerfile(데몬을 켤 수 있으면 빌드·실행 확인, 아니면 미검증으로 기록), README. 마지막에 커밋 "LOOPLAND Phase 6: resilience, Windows and Docker, LLM runner".
-- 막힌 것: 없음. LLM 실행은 API 키가 있어야 한다(사용자에게 요청할 때는 채팅에 붙여 넣게 하지 않는다).
-- 참고: 원문 설계와 지침은 `docs/source/`에 있다. 진행 순서와 재개 규칙은 IMPLEMENTATION_PLAN.md. 대시보드는 `npm run build:web` 뒤 `npm start`, 브라우저 테스트는 `npm run test:e2e`(CLOUD는 Playwright 1.63.0이 미리 있음).
+- 진행 Phase: **Phase 6 안정성과 실행 환경 — 완료**(커밋 "LOOPLAND Phase 6: resilience, Windows and Docker, LLM runner"). 다음은 **Phase 7 품질 검증과 마무리**.
+- 다음 할 일 (IMPLEMENTATION_PLAN Phase 7): 전체 테스트(`npm run test:all`), 미션별 콘텐츠 검증, 화면 검토(스크린샷), 다중 에이전트 실행, 사용자 Windows PC 확인 요청(`windows-start.bat` → 대시보드 → 실행기 실행), 실제 LLM 실행(키가 있으면), 문서 최종 갱신, 최종 보고(지침 9장: 구현·미구현, 설계와 달라진 것, 테스트와 환경, 검증하지 못한 것, 폴더 구조, 실행 방법, 다음 단계).
+- 막힌 것: 실제 LLM 실행은 공급자 키가 있어야 한다(채팅에 붙여 넣게 하지 않는다. 환경의 비밀값 설정으로 받는다). Windows 실행은 사용자가 직접 해 봐야 한다.
+- 참고: 원문 설계와 지침은 `docs/source/`에 있다. 진행 순서와 재개 규칙은 IMPLEMENTATION_PLAN.md. 대시보드는 `npm run build:web` 뒤 `npm start`, 브라우저 테스트는 `npm run test:e2e`(CLOUD는 Playwright 1.63.0이 미리 있음). CLOUD에서 Docker를 쓰려면 `dockerd`를 직접 띄워야 하고, 빌드는 TEST_PLAN 7절의 방법(프록시 CA를 믿는 기반 이미지, `--network host`)이 필요하다.
 
 ## Phase 기록
 
@@ -232,4 +232,51 @@ Phase 4 정리
 - 화면 디자인의 좋고 나쁨은 자동 판정하지 않는다. 스크린샷은 `test-results/ux-*.png`(커밋하지 않음)에 남는다.
 - 에이전트 상태가 세션 완료 직후 다음 요청 전까지 COLLABORATING으로 남을 수 있다(상태는 요청 때 계산, DATA_MODEL 3절). 최종 보고에 넣는다.
 - 케이블 리프트·별계단 통로는 지도에서 불이 켜지는 것까지 보이지만, 지금 미션 구성에서 건너는 미션은 없다(Phase 4 남은 문제 그대로).
+
+### Phase 6. 안정성과 실행 환경 (2026-12-15)
+
+목표: 예외·복구 보강, 중복 요청, 보안 점검, LLM 실행기, 대시보드에서 실행기 실행, Windows 실행, Docker 실행 검증. → 달성. 실제 LLM 실행과 Windows 실행은 미검증.
+
+6-1 복구와 부하 (커밋 "LOOPLAND Phase 6 (1/4): restart recovery and load tests")
+- runner: `client.ts` 지수 백오프에 최대 대기(기본 4초, D-59).
+- test: `api/phase6.test.ts` 3개(EX-10 서버 재시작, 응답을 잃은 요청 재전송, 에이전트 10명 부하).
+
+6-2 LLM 실행기 (커밋 "LOOPLAND Phase 6 (2/4): LLM runner with Anthropic and OpenAI-compatible providers")
+- runner: `providers/llm/`(types, anthropic: 공식 SDK, openai: fetch, step: 차례 JSON 스키마, prompt: 시스템 프롬프트와 관찰 글, loop: 차례 반복·예산·통계·client_meta). `cli.ts`를 공급자·모델·effort·예산·재시도·`--json` 옵션으로 다시 씀. D-58.
+- package.json: `@anthropic-ai/sdk` 1.21.0.
+- test: `unit/llm.test.ts`(차례 JSON 읽기), `api/llm.test.ts` 5개(가짜 모델로 M01 완주와 잘못된 답 고치기, 엉터리 모델 호출 예산, 토큰 예산, API 오류, 거부된 행동 뒤 finish, Anthropic·OpenAI 어댑터 요청 모양).
+
+6-3 대시보드 실행 (커밋 "LOOPLAND Phase 6 (3/4): dashboard runner control")
+- server: `ops/runs.ts`(RunManager: 공급자 목록, 시작·중지·조회, 토큰 새로 발급, 자식 환경 허용 목록, 출력 모으기, 끝 처리, 재시작 때 INTERRUPTED), `ops/router.ts`에 `/runs`, `app.ts`가 RunManager를 만들고 서버를 끌 때 실행기를 멈춤. 오류 코드 `PROVIDER_UNAVAILABLE`, `RUN_ACTIVE`. 스키마 `ops.run.create`, `ops.runs.query`. D-56, D-57.
+- web: `pages/Runs.tsx`(실행 대화상자, 화면 B 실행기 패널, 화면 C 실행기 기록), 화면 A 세션 줄의 "실행", `api.ts`에 DELETE, 배지 색, `Modal`을 body에 붙임.
+- test: `api/runs.test.ts` 4개, `e2e/ux.test.ts`에 실행기 화면 1개.
+
+6-4 Windows·Docker·문서 (이번 커밋)
+- `windows-start.bat`(+ `.gitattributes`로 CRLF), `Dockerfile`, `.dockerignore`. D-60(D-09의 "배포는 tsc 빌드"를 tsx 실행으로 바꿈).
+- 문서: DECISIONS D-56~D-60, API_CONTRACT 실행기 절과 오류 코드, ARCHITECTURE 실행기·버전·폴더·보안, TEST_PLAN 3·5·6·7절 결과, REQUIREMENTS, README(Windows, Docker, 실행기 공급자와 옵션).
+
+테스트 결과 (환경: CLOUD, Node 22.23.5)
+- `npm run typecheck`: 오류 0.
+- `npm test`: 165개 중 165개 통과.
+- `npm run build:web` 성공, `npm run test:e2e`: 8개 중 8개 통과(Playwright 1.63.0 + 헤드리스 Chromium).
+- EX-10: 재시작 808ms, 실행기 재시도 4번 뒤 완주, 적용 중복 없음. 부하: 10명·5세션, 요청 225개 모두 200, p50 16ms, p95 35ms, 최대 102ms.
+- 보안 점검: `npm audit` 취약점 0. 추적 파일에서 키·토큰 모양 문자열 검색 0건. 실행 응답에 토큰 없음(테스트), 실행기 자식 환경에 운영자 키 없음(허용 목록), 이전 토큰 401(테스트).
+
+실제 실행 확인
+- DOCKER (CLOUD 안 Docker 29.9.3): 빌드 성공(735MB). 컨테이너 실행 → `/` 200, healthy, `node` 사용자. 호스트 CLI 실행기가 M01을 푸는 도중 컨테이너 재시작 → 재시도 3번 뒤 완주. 컨테이너 안 대시보드 실행 → FINISHED. 다시 재시작해도 세션·실행 기록 유지. `docker stop` 247ms, 종료 코드 0. 이 환경은 TLS 프록시 때문에 프록시 CA를 믿는 기반 이미지(`NODE_IMAGE`)와 `--network host`로 빌드했다. 공식 이미지 그대로 일반 네트워크에서 빌드하는 경로는 확인하지 못했다.
+- CLOUD 실제 프로세스: `npm start`(키 없이) → 운영자 키 생성·출력·사용, Ctrl+C(프로세스 그룹 SIGINT)로 종료 → 다시 실행하면 저장된 키 확인 안내, 같은 키 200, 틀린 키 401.
+
+설계와 다르게 한 것·새로 정한 것: D-56(대시보드 실행: 토큰 새로 발급, 자식 환경 허용 목록, INTERRUPTED, 버튼 위치), D-57(공급자 키는 서버 환경변수만, 오류 코드 둘), D-58(LLM 차례 JSON 형식, 예산, Anthropic 설정), D-59(재연결), D-60(Windows·Docker, 실행도 tsx). 원문 설계를 바꾸는 것은 없다. D-02 "영향 모듈: 화면 C"는 시작 버튼을 화면 A·B에, 기록을 화면 C에 두는 것으로 구현했다(실행이 세션 단위라서).
+
+고친 문제
+- 화면 B 패널 안에서 연 대화상자가 패널 clip-path에 잘려 지도 캔버스가 클릭을 가로챔 → `Modal`을 `document.body`에 portal로 붙임. 브라우저 테스트로 찾음.
+- 서버 오류 표 문서가 검증 실패 코드를 `VALIDATION_FAILED`로 적고 있었음 → 실제 코드 `INVALID_REQUEST`로 고침.
+- Anthropic SDK 1.x가 키를 `Authorization: Bearer`로 보냄 → 어댑터 시험이 두 헤더를 모두 받게 고침.
+
+검증하지 않은 것·남은 것
+- 실제 LLM 공급자 실행(키 없음). LLM 경로는 가짜 모델·가짜 HTTP 서버로만 확인.
+- USER-WIN: `windows-start.bat`을 Windows에서 실행해 보지 못함. 사용자 확인이 필요하다.
+- 공식 `node:22-slim` 그대로 프록시 없는 네트워크에서 Docker 빌드(이 환경에서는 프록시 때문에 확인 불가).
+- 대시보드 실행기는 서버 프로세스의 자식이라 서버가 꺼지면 함께 멈춘다(재시작 뒤 INTERRUPTED로 표시, 다시 "실행"해야 함).
+- 지난 Phase의 남은 문제(케이블 리프트·별계단을 건너는 미션 없음, 에이전트 상태가 완료 직후 COLLABORATING으로 남을 수 있음)는 그대로.
 

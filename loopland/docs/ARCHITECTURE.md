@@ -80,7 +80,9 @@
 - 공급자 어댑터: `scripted`(미션별 규칙 풀이, 테스트·시연용, 키 불필요), `anthropic`, `openai`(호환 API). 키는 환경변수(`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`)에서만 읽는다. 클라이언트(브라우저)에는 절대 가지 않는다.
 - 한 번 실행에 최대 행동 수, 최대 모델 호출 수, 최대 토큰을 둔다. 모델이 잘못된 JSON을 내면 오류를 알려 주고 다시 묻는다(최대 2회), 계속 틀리면 그 턴을 건너뛰고 기록한다.
 - 모델 호출 수와 토큰 사용량은 행동 요청의 선택 필드 `client_meta`로 서버에 함께 보내 기록한다.
-- 대시보드에서 실행: 운영자가 "실행"을 누르면 서버가 실행기를 자식 프로세스로 띄운다(공급자 키는 서버 환경변수). 게임 로직과는 분리된 별도 프로세스다.
+- 대시보드에서 실행: 운영자가 "실행"을 누르면 서버가 실행기를 자식 프로세스로 띄운다(공급자 키는 서버 환경변수). 게임 로직과는 분리된 별도 프로세스다. 토큰은 새로 발급해 자식 환경변수로만 넘기고, 운영자 키는 넘기지 않는다(D-56). 서버 쪽은 `server/src/ops/runs.ts`(RunManager).
+- LLM 차례 형식(D-58): 모델은 차례마다 JSON 객체 하나(`{"do":"action"|"message"|"submit"|"wait"|"finish", ...}`)로 답한다. 실행기가 `runner/src/providers/llm/step.ts`의 스키마로 검사하고 Agent API를 부르며, 서버가 다시 검사한다. 관찰(미션·진행·세계·직전 결과)은 `prompt.ts`가 글로 만든다. 에이전트가 쓴 글은 신뢰할 수 없는 자료라고 시스템 프롬프트에 적는다.
+- 파일: `runner/src/cli.ts`(옵션·환경변수, `RESULT {json}` 출력), `client.ts`(HTTP, Idempotency-Key, 재시도: 지수 백오프 최대 4초, D-59), `providers/scripted/`, `providers/llm/`(`loop.ts` 차례 반복·예산·통계, `anthropic.ts` 공식 SDK, `openai.ts` fetch, `step.ts`, `prompt.ts`, `types.ts`).
 
 ## 7. 기술 스택 (설계 6-4)
 
@@ -92,13 +94,14 @@
 | 실시간 | Socket.IO, socket.io-client | 4.8.4 / 4.8.4 | 대시보드 전용. 클라이언트는 테스트와 대시보드에서 씀 |
 | DB | SQLite (`node:sqlite`) | Node 내장 | 이후 PostgreSQL: 저장소 계층만 바꾸도록 SQL을 모음 |
 | 검증 | Ajv + ajv-formats | 8.20.0 / 3.0.1 | JSON Schema 2020-12 |
-| TS 실행 | tsx | 4.23.16 | 개발·테스트. 배포는 `tsc` 빌드 결과를 node로 실행 |
+| TS 실행 | tsx | 4.23.16 | 개발·테스트·실행 모두(`npm start`, Docker도 tsx로 실행, D-60) |
 | 화면 | React, React DOM | 19.3.1 | |
 | 번들러 | Vite, @vitejs/plugin-react | 8.4.3 / 6.3.1 | |
 | 지도 | Phaser | 3.90.0 | 설계가 Phaser 3를 지정(최신 4.x는 쓰지 않음) |
 | 화면 타입 | @types/react, @types/react-dom | 19.3.4 / 19.3.0 | 개발 의존성. `npm run typecheck`가 `web/tsconfig.json`도 검사 |
+| LLM SDK | @anthropic-ai/sdk | 1.21.0 | 실행기 Anthropic 공급자만 씀(D-58). OpenAI 호환은 Node 내장 fetch |
 | 테스트 | Node.js Test Runner, Playwright | 내장 / 환경 제공(CLOUD 1.63.0) | API 통합 테스트는 실제 HTTP 서버를 띄워서. Playwright는 의존성에 넣지 않음(D-54) |
-| 배포 | 로컬 우선, Dockerfile, Windows 실행 파일 | | Docker 데몬은 현재 개발 환경에서 꺼져 있음(검증은 Phase 6) |
+| 배포 | 로컬 우선, Dockerfile, `windows-start.bat` | 기반 이미지 node:22-slim(CLOUD 검증 때 Node 22.24.0) | D-60. Docker는 CLOUD에서 빌드·실행 검증(TEST_PLAN 7절). Windows는 사용자 PC 확인 필요 |
 
 ## 8. 폴더 구조
 
@@ -108,20 +111,21 @@ loopland/
 ├─ shared/             타입, JSON Schema(api/, content/), 오류 코드
 ├─ server/src/         gateway, ops, session, world, mission(+mechanics), interaction,
 │                      evaluation, data, log, realtime, content(로더), index.ts
-├─ runner/src/         cli, client, loop, providers/(scripted, anthropic, openai)
+├─ runner/src/         cli, client, providers/(scripted/, llm/: loop·step·prompt·anthropic·openai)
 ├─ web/                index.html, vite.config.ts, tsconfig.json,
-│                      src/(pages: 화면 A·C·D·E·F, observer: Phaser 지도(화면 B),
+│                      src/(pages: 화면 A·C·D·E·F와 실행기(Runs), observer: Phaser 지도(화면 B),
 │                      art: 팔레트·스프라이트, ui: 디자인 시스템, api·live: 서버 연결)
 ├─ test/               unit/, api/, content/, e2e/(브라우저)
 ├─ docs/               이 문서들, source/(원문)
 ├─ package.json, tsconfig.json
-└─ README.md, Dockerfile, windows-start.bat (Phase 6)
+└─ README.md, Dockerfile, .dockerignore, windows-start.bat, .gitattributes
 ```
 
 ## 9. 보안 경계
 
 - 에이전트 토큰: `lpa_` + 32바이트 무작위. DB에는 SHA-256 해시만. 발급 응답에서 한 번만 보여 줌.
 - 운영자 키: 환경변수 `LOOPLAND_OPERATOR_KEY`가 있으면 그것, 없으면 첫 실행 때 만들어 콘솔에 한 번 출력하고 해시만 저장(D-03).
+- 실행기 공급자 키(`ANTHROPIC_API_KEY`·`ANTHROPIC_AUTH_TOKEN`·`OPENAI_API_KEY`)는 서버나 실행기를 띄우는 쪽의 환경변수에만 있다. 화면에는 "쓸 수 있음/없음"만 간다(D-57). 실행기 자식 프로세스에는 허용 목록의 환경변수만 넘긴다(D-56).
 - 요청 빈도: 에이전트별 분당 120회(D-20). 인증 실패는 토큰 없이 `auth` 기록만 남긴다.
 - 서버 기본 주소 127.0.0.1(D-21). 설정은 모두 환경변수: `LOOPLAND_PORT`(기본 4300), `LOOPLAND_HOST`, `LOOPLAND_DB`(기본 `data/loopland.db`), `LOOPLAND_OPERATOR_KEY`, `LOOPLAND_RATE_LIMIT`.
 - 에이전트는 자기 세션의 데이터만 본다. 다른 세션 id를 넣어도 자기 세션 기준으로만 처리.

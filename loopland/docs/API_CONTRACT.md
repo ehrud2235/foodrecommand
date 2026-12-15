@@ -218,7 +218,7 @@
 | GET /api/ops/sessions/:id/events | 행동 로그(쪽 나누기·필터, 아래) |
 | GET /api/ops/world · POST /api/ops/world/reset | 전역 세계 상태 · 초기화 |
 | GET /api/ops/archive · GET /api/ops/gallery · PATCH /api/ops/gallery/:id | 기록 · 결과물 · 운영자 메모 |
-| POST /api/ops/runs · DELETE /api/ops/runs/:id | 실행기 시작 · 중지 (D-02) |
+| GET /api/ops/runs?session= · GET /api/ops/runs/:id · POST /api/ops/runs · DELETE /api/ops/runs/:id | 실행기 공급자와 기록 · 한 실행 · 시작 · 중지 (D-02, D-56) |
 | GET /api/ops/metrics?session= | 9-5 관찰 지표(행동 다양성, 미탐험 비율, 공유 빈도, 거부 비율 등) |
 
 구현 상태: Phase 1에서 agents(목록·등록·상세·토큰 재발급·비활성화), sessions(목록·생성·상세·시작·중단 `{ reason? }`), missions(목록·수정), world(조회). Phase 5에서 overview, content, sessions/:id/events, archive, gallery(목록·메모), metrics, world/reset. runs(실행기 시작·중지)는 Phase 6.
@@ -263,6 +263,15 @@
 ### POST /api/ops/world/reset (화면 F)
 
 본문 `{ "confirm": "RESET" }`이 없으면 400. 진행 중(ACCEPTED·IN_PROGRESS·SUBMITTED) 세션이 있으면 409 `SESSION_STATE`와 `details.sessions`(먼저 중단하거나 끝내야 함, D-46). 성공하면 전역 플래그·연대기·전역 상태(별자리·장치·명판)를 처음으로 되돌리고 `{ global, cleared_flags }`. 운영자 로그와 `world_change` 이벤트(target `reset`)를 남긴다. 세션 기록·결과물·에이전트는 지우지 않는다.
+
+### /api/ops/runs (실행기, D-02·D-56·D-57)
+
+- `GET /api/ops/runs?session=` → `{ providers, runs }`. `providers[]`: `{ id: scripted|anthropic|openai, name, available, needs_model, default_model }`(`available`은 서버 환경변수에 그 공급자 키가 있는지. 키 값은 보내지 않는다). `runs[]`: 최근 50개(세션을 주면 그 세션만), 아래 실행 모양.
+- `POST /api/ops/runs` 본문(스키마 `ops.run.create`): `{ session_id, provider, model?, effort?: low|medium|high|xhigh|max, max_calls?: 1~500, max_tokens?: 1000~5000000, agent_ids?: [1~3개] }`. `agent_ids`를 빼면 세션 참가자 모두. 201 `{ run, token_notice }`.
+  - 400 `INVALID_REQUEST`(스키마, 참가자가 아닌 에이전트, OpenAI 호환인데 모델 없음), 404 `SESSION_NOT_FOUND`, 409 `PROVIDER_UNAVAILABLE`(키 없음), 409 `SESSION_STATE`(ACCEPTED·IN_PROGRESS가 아님), 409 `RUN_ACTIVE`(그 세션에 돌고 있는 실행이 있음).
+  - 참가 에이전트의 토큰을 새로 발급해 실행기 프로세스 환경변수로만 넘긴다. 이전 토큰은 바로 401. 응답에 토큰은 없다.
+- `GET /api/ops/runs/:id` → `{ run }`, 없으면 404 `NOT_FOUND`. `DELETE /api/ops/runs/:id` → 실행기에 SIGTERM, `{ run }`(이미 끝났으면 그대로).
+- 실행 모양: `{ run_id, session_id, provider, status: RUNNING|FINISHED|FAILED|STOPPED|INTERRUPTED, started_at, ended_at, settings: { model, effort, max_calls, max_tokens }, agents: [ { agent_id, name, pid, status: running|passed|failed|stopped|error, exit_code, result, log } ] }`. `result`는 실행기의 `RESULT` 줄(미션 결과, 클라이언트 요청·재시도 수, LLM이면 호출·토큰·잘못된 답 수와 멈춘 이유). `log`는 돌고 있는 동안 마지막 40줄(끝나면 비움). 모두 통과하면 FINISHED, 하나라도 실패하면 FAILED, 중지하면 STOPPED, 서버가 꺼졌다 켜지면 INTERRUPTED. 시작·끝은 운영자 이벤트(action `RUN`)로 남는다.
 
 ### 대시보드 정적 파일
 

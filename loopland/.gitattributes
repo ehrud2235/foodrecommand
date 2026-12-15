@@ -1,0 +1,2 @@
+# Windows 배치 파일은 CRLF로 둔다(LF만 있으면 cmd가 레이블을 못 찾는 경우가 있다).
+*.bat text eol=crlf

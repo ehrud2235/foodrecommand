@@ -1,0 +1,9 @@
+node_modules
+data
+*.db
+*.db-*
+web/dist
+test-results
+.git
+Dockerfile
+.dockerignore
