@@ -12,6 +12,8 @@ export interface ClientOptions {
   retries?: number;
   /** 재시도 사이 기다리는 기본 시간(ms). 시도마다 두 배. */
   backoffMs?: number;
+  /** 한 번 기다리는 최대 시간(ms). 서버가 다시 뜨기를 기다릴 때 간격이 너무 벌어지지 않게. */
+  maxBackoffMs?: number;
   fetchImpl?: typeof fetch;
 }
 
@@ -20,7 +22,7 @@ export class LooplandClient {
   private opts: Required<Omit<ClientOptions, 'fetchImpl'>> & { fetchImpl: typeof fetch };
 
   constructor(o: ClientOptions) {
-    this.opts = { retries: 4, backoffMs: 250, fetchImpl: fetch, ...o, baseUrl: o.baseUrl.replace(/\/+$/, '') };
+    this.opts = { retries: 4, backoffMs: 250, maxBackoffMs: 4000, fetchImpl: fetch, ...o, baseUrl: o.baseUrl.replace(/\/+$/, '') };
   }
 
   private async send<T = any>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Reply<T>> {
@@ -29,7 +31,7 @@ export class LooplandClient {
     for (let attempt = 0; attempt <= this.opts.retries; attempt++) {
       if (attempt > 0) {
         this.stats.retries++;
-        await new Promise((r) => setTimeout(r, this.opts.backoffMs * 2 ** (attempt - 1)));
+        await new Promise((r) => setTimeout(r, Math.min(this.opts.maxBackoffMs, this.opts.backoffMs * 2 ** (attempt - 1))));
       }
       this.stats.requests++;
       try {
