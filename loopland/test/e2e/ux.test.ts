@@ -261,4 +261,30 @@ describe('UX-01~05 관찰 대시보드', { skip }, () => {
     const errs = pageErrors.slice(seen).filter((e) => !/status of 409/.test(e));
     assert.deepEqual(errs, [], `브라우저 오류: ${errs.join(' | ')}`);
   });
+
+  test('D-02 세계 관찰 화면에서 스크립트 실행기를 띄워 세션이 끝나는 것을 보고, 에이전트 화면 기록에 남는다', async () => {
+    const seen = pageErrors.length;
+    const a = await c.register('ux-run');
+    const sid = await c.session('m01', [{ id: a.id }], 6);
+    const { page, ctx } = await open(`#/observer?session=${sid}`);
+    const panel = page.locator('[data-testid=run-panel]');
+    await panel.waitFor();
+    assert.equal(await panel.getAttribute('data-status'), '');
+    await page.click('[data-testid=run-open]');
+    const dlg = page.locator('[role=dialog][aria-label="실행기 시작"]');
+    // 키가 없는 공급자는 고를 수 없다(서버 환경변수 기준)
+    await dlg.locator('[data-testid=run-provider] option[value=openai]').waitFor({ state: 'attached' });
+    const opts = await dlg.locator('[data-testid=run-provider] option').evaluateAll((l: HTMLOptionElement[]) => l.map((o) => ({ v: o.value, off: o.disabled })));
+    assert.deepEqual(opts.find((o: any) => o.v === 'scripted'), { v: 'scripted', off: false });
+    await dlg.locator('button', { hasText: '실행' }).click();
+    await dlg.waitFor({ state: 'detached' });
+    await page.waitForSelector('[data-testid=run-panel][data-status=FINISHED]', { timeout: 30_000 });
+    assert.equal((await c.op('GET', `/sessions/${sid}`)).body.data.session.state, 'COMPLETED');
+    await page.screenshot({ path: join(SHOTS, 'ux-run.png') });
+    await page.goto(`${srv.url}/#/agents`);
+    await page.locator('[data-testid=runs-table] tbody tr', { hasText: sid }).waitFor();
+    await ctx.close();
+    const errs = pageErrors.slice(seen);
+    assert.deepEqual(errs, [], `브라우저 오류: ${errs.join(' | ')}`);
+  });
 });

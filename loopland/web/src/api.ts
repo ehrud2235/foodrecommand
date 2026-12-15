@@ -14,7 +14,7 @@ const listeners = new Set<() => void>();
 /** 401을 받으면 부른다(로그인 화면으로). */
 export const onUnauthorized = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 
-export async function ops<T = any>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown, key = getKey()): Promise<T> {
+export async function ops<T = any>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown, key = getKey()): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (key) headers.authorization = `Bearer ${key}`;
   if (body !== undefined) headers['content-type'] = 'application/json';

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/api/ops.runs.query",
+  "description": "GET /api/ops/runs 쿼리",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "session": { "type": "string", "pattern": "^ses_[a-f0-9]{1,40}$" }
+  }
+}

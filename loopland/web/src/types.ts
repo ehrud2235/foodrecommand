@@ -30,3 +30,8 @@ export interface SessionDetail {
 }
 
 export interface GlobalWorld { flags: string[]; chronicle: { flag: string; mission_id: string; session_id: string; at: string; note: string }[]; memorial?: any; constellations?: { session_id: string; at: string; shape: string; name: string; stars: [number, number][]; names: string[] }[]; devices?: { site: string; artifact_id: string; name: string; session_id: string; at: string; names: string[]; stats: Record<string, number | boolean> }[] }
+
+/** 대시보드에서 띄운 실행기(GET /api/ops/runs). */
+export interface RunAgent { agent_id: string; name: string | null; pid: number | null; status: string; exit_code: number | null; result: Record<string, any> | null; log: string[] }
+export interface Run { run_id: string; session_id: string; provider: string; status: string; started_at: string; ended_at: string | null; settings: Record<string, any>; agents: RunAgent[] }
+export interface RunProvider { id: string; name: string; available: boolean; needs_model: boolean; default_model: string | null }

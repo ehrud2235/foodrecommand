@@ -6,6 +6,7 @@ import { dateTime, time, ACTION_LABEL } from '../format.ts';
 import { ROLE_COLOR, ROLE_LABEL } from '../art/palette.ts';
 import { Badge, Empty, ErrorBox, Icon, Modal, Panel } from '../ui/kit.tsx';
 import type { AgentRow, SessionRow } from '../types.ts';
+import { RunsTable } from './Runs.tsx';
 
 function TokenView({ name, token, onClose }: { name: string; token: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -96,6 +97,8 @@ export function Agents() {
         )}
         <p className="small muted" style={{ marginTop: 8 }}>서버는 토큰의 해시만 저장한다. 등록 시각: 가장 오래된 에이전트 {list[0] ? dateTime(list[0].created_at) : '-'}</p>
       </Panel>
+
+      <RunsTable />
 
       {reg && (
         <Modal title="에이전트 등록" onClose={() => setReg(false)}>

@@ -7,6 +7,7 @@ import { dateTime, KIND_LABEL, STATE_LABEL, time } from '../format.ts';
 import { AREA_STYLE, type AreaId } from '../art/palette.ts';
 import { Badge, Empty, ErrorBox, Icon, Panel, Progress, Stat } from '../ui/kit.tsx';
 import { CreateSession } from './CreateSession.tsx';
+import { RunDialog } from './Runs.tsx';
 import type { AgentRow, Mission, Participant } from '../types.ts';
 
 interface Overview {
@@ -24,6 +25,7 @@ export function Dashboard() {
   const ov = useLoad(() => ops<Overview>('GET', '/overview'), []);
   const agents = useLoad(() => ops<{ agents: AgentRow[] }>('GET', '/agents'), []);
   const [create, setCreate] = useState<string | null>(null);
+  const [run, setRun] = useState<string | null>(null);
   useLiveRefresh(() => { ov.reload(); agents.reload(); }, 600);
 
   const start = async (id: string) => { await ops('POST', `/sessions/${id}/start`); ov.reload(); };
@@ -59,6 +61,7 @@ export function Dashboard() {
                       <td className="row">
                         {s.state === 'AVAILABLE' && <button className="btn small mint" onClick={() => void start(s.session_id)}>시작</button>}
                         <button className="btn small" onClick={() => go(`/observer?session=${s.session_id}`)}>관찰</button>
+                        {(s.state === 'ACCEPTED' || s.state === 'IN_PROGRESS') && <button className="btn small ghost" onClick={() => setRun(s.session_id)} data-testid="run-open">실행</button>}
                       </td>
                     </tr>
                   ))}
@@ -116,6 +119,7 @@ export function Dashboard() {
           </div>
         </div>
       )}
+      {run && <RunDialog sessionId={run} onClose={() => setRun(null)} onStarted={() => ov.reload()} />}
       {create !== null && d && (
         <CreateSession missions={d.missions} agents={agents.data?.agents ?? []} busyAgents={busy} initial={create || undefined} onClose={() => { setCreate(null); ov.reload(); }} />
       )}

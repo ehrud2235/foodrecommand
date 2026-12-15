@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/api/ops.run.create",
+  "description": "POST /api/ops/runs 대시보드에서 실행기 시작(D-02). 세션 참가자마다 실행기 프로세스 하나.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["session_id", "provider"],
+  "properties": {
+    "session_id": { "type": "string", "pattern": "^ses_[a-f0-9]{1,40}$" },
+    "provider": { "enum": ["scripted", "anthropic", "openai"] },
+    "model": { "type": "string", "pattern": "^[A-Za-z0-9._:/-]{1,80}$" },
+    "effort": { "enum": ["low", "medium", "high", "xhigh", "max"] },
+    "max_calls": { "type": "integer", "minimum": 1, "maximum": 500 },
+    "max_tokens": { "type": "integer", "minimum": 1000, "maximum": 5000000 },
+    "agent_ids": { "type": "array", "minItems": 1, "maxItems": 3, "uniqueItems": true, "items": { "type": "string", "pattern": "^agt_[A-Za-z0-9]{1,40}$" } }
+  }
+}

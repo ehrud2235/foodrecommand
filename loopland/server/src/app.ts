@@ -15,6 +15,7 @@ import { RateLimiter } from './gateway/rateLimit.ts';
 import { errorHandler } from './gateway/respond.ts';
 import { setupOperatorKey, type OperatorKeyCheck } from './ops/operatorKey.ts';
 import { opsRouter } from './ops/router.ts';
+import { RunManager } from './ops/runs.ts';
 import { attachRealtime, type Realtime } from './realtime/opsChannel.ts';
 
 /** 대시보드 빌드 결과(npm run build:web). 없으면 첫 화면에서 빌드 방법을 알려 준다. */
@@ -39,6 +40,8 @@ export interface ServerOptions {
   rateLimit?: { limit: number; windowMs: number };
   /** 대시보드 정적 파일 폴더(테스트용). 기본 WEB_DIST */
   webDir?: string;
+  /** 실행기 프로세스에 넘길 환경(공급자 키를 찾는 곳). 기본 process.env. 테스트용 */
+  runnerEnv?: NodeJS.ProcessEnv;
 }
 
 export interface Running {
@@ -47,11 +50,12 @@ export interface Running {
   operator: OperatorKeyCheck;
   http: Server;
   realtime: Realtime;
+  runs: RunManager;
   url: string;
   close(): Promise<void>;
 }
 
-export function buildApp(game: Game, operator: OperatorKeyCheck, opts: Pick<ServerOptions, 'quiet' | 'rateLimit' | 'webDir'> = {}) {
+export function buildApp(game: Game, operator: OperatorKeyCheck, opts: Pick<ServerOptions, 'quiet' | 'rateLimit' | 'webDir'> & { runs?: RunManager } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
@@ -61,7 +65,7 @@ export function buildApp(game: Game, operator: OperatorKeyCheck, opts: Pick<Serv
   const rl = opts.rateLimit ?? { limit: 120, windowMs: 60_000 };
   const limiter = new RateLimiter(rl.limit, rl.windowMs, () => game.now().getTime());
   app.use('/api/agent', agentRouter(game, limiter));
-  app.use('/api/ops', opsRouter(game, operator));
+  app.use('/api/ops', opsRouter(game, operator, opts.runs));
 
   app.use('/api', () => {
     throw new GameError('NOT_FOUND', '없는 API 경로다.', 'docs/API_CONTRACT.md에서 경로를 확인하라.');
@@ -90,7 +94,9 @@ export async function createServer(opts: ServerOptions): Promise<Running> {
   const store = new Store(opts.dbPath);
   const game = new Game(store, content, now);
   const operator = store.tx(() => setupOperatorKey(store, opts.operatorKey, now));
-  const app = buildApp(game, operator, opts);
+  let url = '';
+  const runs = new RunManager(game, { serverUrl: () => url, env: opts.runnerEnv });
+  const app = buildApp(game, operator, { ...opts, runs });
   const http = createHttp(app);
   const realtime = attachRealtime(http, game, operator);
   await new Promise<void>((ok, fail) => {
@@ -99,13 +105,13 @@ export async function createServer(opts: ServerOptions): Promise<Running> {
   });
   const addr = http.address() as AddressInfo;
   const host = addr.family === 'IPv6' ? `[${addr.address}]` : addr.address;
+  url = `http://${host === '0.0.0.0' || host === '[::]' ? '127.0.0.1' : host}:${addr.port}`;
   return {
-    game, store, operator, http, realtime,
-    url: `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${addr.port}`,
-    close: () => new Promise<void>((ok) => {
+    game, store, operator, http, realtime, runs, url,
+    close: () => runs.stopAll().then(() => new Promise<void>((ok) => {
       void realtime.close();
       http.closeAllConnections?.();
       http.close(() => { store.close(); ok(); });
-    }),
+    })),
   };
 }

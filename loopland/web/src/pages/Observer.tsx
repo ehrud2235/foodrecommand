@@ -10,6 +10,7 @@ import { Badge, Empty, ErrorBox, Icon, Panel, StageList } from '../ui/kit.tsx';
 import { ObserverMap, type MapHandle } from '../observer/ObserverMap.tsx';
 import type { MapAgent, MapWorld } from '../observer/WorldScene.ts';
 import { EventList, type Ev } from './EventList.tsx';
+import { RunPanel } from './Runs.tsx';
 import type { GlobalWorld, SessionDetail, SessionRow } from '../types.ts';
 
 const OPEN = ['AVAILABLE', 'ACCEPTED', 'IN_PROGRESS', 'SUBMITTED'];
@@ -213,6 +214,7 @@ export function Observer({ sessionId }: { sessionId: string | null }) {
               {lastEval && <p className="small" style={{ marginBottom: 0 }}>마지막 제출: {lastEval.passed ? '통과' : '반려'} ({lastEval.criteria.filter((c) => c.result === 'pass').length}/{lastEval.criteria.filter((c) => c.result === 'pass' || c.result === 'fail').length} 항목)</p>}
             </Panel>
             <Panel title="단계"><StageList stages={s.stages} /></Panel>
+            <RunPanel sessionId={s.session_id} state={s.state} />
             <Panel title={<><Icon name="sun_prism" />유리숲 빛</>}>
               <div className="row"><b data-testid="light-phase">{LIGHT_LABEL[String(detail.world.light_phase)] ?? String(detail.world.light_phase)}</b><span className="small muted">태양 프리즘을 쓰면 바뀐다</span></div>
             </Panel>

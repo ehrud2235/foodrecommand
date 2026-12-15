@@ -50,6 +50,8 @@
 | 409 | SESSION_CLOSED | 완료·중단된 세션에 행동 |
 | 409 | SESSION_STATE | 운영자: 지금 세션 상태에서 할 수 없는 전환(이미 시작한 세션 다시 시작, 끝난 세션 중단 등) |
 | 409 | AGENT_BUSY | 운영자: 이미 진행 중인 다른 세션에 배정된 에이전트를 새 세션에 넣음 |
+| 409 | PROVIDER_UNAVAILABLE | 운영자: 실행기 공급자의 키가 서버 환경변수에 없음(D-57) |
+| 409 | RUN_ACTIVE | 운영자: 그 세션에 이미 돌고 있는 실행이 있음 |
 | 409 | NOT_ADJACENT | 이웃하지 않은 장소로 이동 |
 | 409 | PATH_BLOCKED | 닫힌 통로 |
 | 409 | OBJECT_NOT_HERE | 다른 장소의 오브젝트 |
@@ -221,7 +223,7 @@
 
 구현 상태: Phase 1에서 agents(목록·등록·상세·토큰 재발급·비활성화), sessions(목록·생성·상세·시작·중단 `{ reason? }`), missions(목록·수정), world(조회). Phase 5에서 overview, content, sessions/:id/events, archive, gallery(목록·메모), metrics, world/reset. runs(실행기 시작·중지)는 Phase 6.
 
-모든 운영자 API는 `Authorization: Bearer <운영자 키>` 헤더로만 인증한다(쿼리 문자열의 키는 받지 않음). 쿼리와 본문은 JSON Schema(`shared/schemas/api/ops.*`)로 검사하고, 틀리면 400 `VALIDATION_FAILED`.
+모든 운영자 API는 `Authorization: Bearer <운영자 키>` 헤더로만 인증한다(쿼리 문자열의 키는 받지 않음). 쿼리와 본문은 JSON Schema(`shared/schemas/api/ops.*`)로 검사하고, 틀리면 400 `INVALID_REQUEST`.
 
 ### GET /api/ops/overview (화면 A)
 

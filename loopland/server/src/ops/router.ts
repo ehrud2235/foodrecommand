@@ -9,6 +9,7 @@ import { bearer } from '../gateway/auth.ts';
 import { sendOk } from '../gateway/respond.ts';
 import type { OperatorKeyCheck } from './operatorKey.ts';
 import { OpsViews } from './views.ts';
+import type { RunManager, RunRequest } from './runs.ts';
 
 export function operatorAuth(game: Game, key: OperatorKeyCheck) {
   return (req: Request, _res: Response, next: NextFunction) => {
@@ -29,7 +30,7 @@ const body = (req: Request): unknown => req.body ?? {};
 const query = (req: Request): Record<string, unknown> => ({ ...(req.query as Record<string, unknown>) });
 const int = (v: unknown): number | undefined => (typeof v === 'string' ? Number(v) : undefined);
 
-export function opsRouter(game: Game, key: OperatorKeyCheck): Router {
+export function opsRouter(game: Game, key: OperatorKeyCheck, runs?: RunManager): Router {
   const r = Router();
   r.use(operatorAuth(game, key));
   const views = new OpsViews(game);
@@ -146,6 +147,27 @@ export function opsRouter(game: Game, key: OperatorKeyCheck): Router {
   r.get('/metrics', (req, res) => {
     const q = check<{ session?: string }>('api/ops.metrics.query', query(req));
     sendOk(res, views.metrics(q.session));
+  });
+
+  // ---------- 실행기 (D-02, D-56) ----------
+  const needRuns = (): RunManager => {
+    if (!runs) throw new GameError('NOT_FOUND', '이 서버에는 실행기 관리가 없다.', '');
+    return runs;
+  };
+  r.get('/runs', (req, res) => {
+    const q = check<{ session?: string }>('api/ops.runs.query', query(req));
+    const m = needRuns();
+    sendOk(res, { providers: m.providers(), runs: m.list(q.session) });
+  });
+  r.get('/runs/:id', (req, res) => sendOk(res, { run: needRuns().get(String(req.params.id)) }));
+  r.post('/runs', (req, res) => {
+    const input = check<RunRequest>('api/ops.run.create', body(req));
+    sendOk(res, { run: needRuns().start(input), token_notice: '실행에 참가한 에이전트의 토큰을 새로 발급해 실행기에만 넘겼다. 이전 토큰은 더 이상 쓸 수 없다.' }, 201);
+  });
+  r.delete('/runs/:id', (req, res) => {
+    const run = needRuns().stop(String(req.params.id));
+    game.store.tx(() => opLog(`실행기 중지 요청: ${run.run_id}`, { run_id: run.run_id, session_id: run.session_id }));
+    sendOk(res, { run });
   });
 
   // ---------- 세계 ----------
