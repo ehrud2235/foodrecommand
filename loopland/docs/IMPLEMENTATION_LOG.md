@@ -2,8 +2,8 @@
 
 ## 현재 상태 (다음 세션은 여기부터 읽는다)
 
-- 진행 Phase: **Phase 4 콘텐츠 확장 — 완료**(2026-12-15, 커밋 "LOOPLAND Phase 4: content quality checks"). 다음은 **Phase 5 관찰 대시보드**.
-- 다음 할 일: Phase 5 — `web/`(화면 A~F: 월드 관찰, 세션 목록·상세, 에이전트, 아카이브·갤러리, 콘텐츠), Phaser 월드 관찰기(세 섬, 확대·이동·미니맵, 로그와 지도 연결), 남은 운영자 API(`/api/ops/content/*`, metrics, 결과물 메모), UX-01~05 Playwright 테스트. 다른 에이전트가 쓴 메시지 본문은 화면에서 반드시 이스케이프(D-35).
+- 진행 Phase: **Phase 5 관찰 대시보드 — 진행 중**. 5-1 운영자 API 나머지는 커밋됨("LOOPLAND Phase 5: operator API for the dashboard").
+- 다음 할 일: 5-2 `web/`(Vite + React, 픽셀 아트 디자인 시스템, 화면 A·C·D·E·F), 5-3 Phaser 월드 관찰기(화면 B: 세 섬, 확대·이동·미니맵, 로그와 지도 연결, 말풍선, 세계 변화 표시), 5-4 UX-01~05 Playwright 테스트와 문서(API_CONTRACT, DECISIONS, REQUIREMENTS R-11~13, TEST_PLAN, README) 후 커밋 "LOOPLAND Phase 5: operator dashboard and world observer". 다른 에이전트가 쓴 메시지 본문은 화면에서 반드시 이스케이프(D-35). 웹 패키지(react·react-dom 19.3.1, phaser 3.90.0, vite 8.4.3, @vitejs/plugin-react 6.3.1, @types/react 19.3.4, @types/react-dom 19.3.0)는 설치만 됨(package.json 미커밋이면 다시 설치).
 - 막힌 것: 없음.
 - 참고: 원문 설계와 지침은 `docs/source/`에 있다. 진행 순서와 재개 규칙은 IMPLEMENTATION_PLAN.md.
 

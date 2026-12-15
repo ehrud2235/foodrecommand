@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/api/ops.gallery.patch",
+  "description": "PATCH /api/ops/gallery/:id 운영자 메모. 빈 문자열이면 메모를 지운다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operator_note"],
+  "properties": {
+    "operator_note": { "type": "string", "maxLength": 1000 }
+  }
+}

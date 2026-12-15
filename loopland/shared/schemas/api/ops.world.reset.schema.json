@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/api/ops.world.reset",
+  "description": "POST /api/ops/world/reset. 실수로 지우지 않도록 confirm에 RESET을 적어 보낸다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["confirm"],
+  "properties": {
+    "confirm": { "const": "RESET" }
+  }
+}

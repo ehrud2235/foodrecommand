@@ -1,4 +1,4 @@
-// /api/ops/* : 운영자(대시보드) API. Phase 1은 에이전트·세션·미션·세계 조회의 최소 범위.
+// /api/ops/* : 운영자(대시보드) API. Phase 1: 에이전트·세션·미션·세계 조회. Phase 5: 개요, 콘텐츠, 세션 로그, 기록, 갤러리, 지표, 세계 초기화.
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { GameError } from '../../../shared/errors.ts';
 import type { Role } from '../../../shared/types.ts';
@@ -8,6 +8,7 @@ import type { AgentRow } from '../session/agents.ts';
 import { bearer } from '../gateway/auth.ts';
 import { sendOk } from '../gateway/respond.ts';
 import type { OperatorKeyCheck } from './operatorKey.ts';
+import { OpsViews } from './views.ts';
 
 export function operatorAuth(game: Game, key: OperatorKeyCheck) {
   return (req: Request, _res: Response, next: NextFunction) => {
@@ -25,10 +26,13 @@ export function operatorAuth(game: Game, key: OperatorKeyCheck) {
 }
 
 const body = (req: Request): unknown => req.body ?? {};
+const query = (req: Request): Record<string, unknown> => ({ ...(req.query as Record<string, unknown>) });
+const int = (v: unknown): number | undefined => (typeof v === 'string' ? Number(v) : undefined);
 
 export function opsRouter(game: Game, key: OperatorKeyCheck): Router {
   const r = Router();
   r.use(operatorAuth(game, key));
+  const views = new OpsViews(game);
 
   const agentOut = (a: AgentRow) => ({ ...a, enabled: a.enabled === 1, status: game.agents.effectiveStatus(a) });
   const opLog = (summary: string, payload: Record<string, unknown>, agentId: string | null = null) =>
@@ -80,7 +84,18 @@ export function opsRouter(game: Game, key: OperatorKeyCheck): Router {
     sendOk(res, game.sessionDetail(s.session_id), 201);
   });
 
-  r.get('/sessions/:id', (req, res) => sendOk(res, game.sessionDetail(String(req.params.id))));
+  r.get('/sessions/:id', (req, res) => {
+    const id = String(req.params.id);
+    sendOk(res, { ...game.sessionDetail(id), ...views.sessionExtras(id) });
+  });
+
+  r.get('/sessions/:id/events', (req, res) => {
+    const q = check<Record<string, string>>('api/ops.events.query', query(req));
+    sendOk(res, views.events(String(req.params.id), {
+      after: int(q.after), before: int(q.before), limit: int(q.limit) ?? 200,
+      agent: q.agent, action: q.action, type: q.type, target: q.target, ok: q.ok === undefined ? undefined : q.ok === 'true',
+    }));
+  });
 
   r.post('/sessions/:id/start', (req, res) => {
     const s = game.sessions.start(String(req.params.id));
@@ -106,8 +121,46 @@ export function opsRouter(game: Game, key: OperatorKeyCheck): Router {
     sendOk(res, { mission: m });
   });
 
+  // ---------- 개요·콘텐츠 ----------
+  r.get('/overview', (_req, res) => sendOk(res, views.overview()));
+  r.get('/content', (_req, res) => sendOk(res, views.content()));
+
+  // ---------- 기록·결과물·지표 ----------
+  r.get('/archive', (_req, res) => sendOk(res, views.archive()));
+
+  r.get('/gallery', (req, res) => {
+    const q = check<{ kind?: string; session?: string }>('api/ops.gallery.query', query(req));
+    sendOk(res, { artifacts: views.artifacts({ kind: q.kind, sessionId: q.session }) });
+  });
+
+  r.patch('/gallery/:id', (req, res) => {
+    const input = check<{ operator_note: string }>('api/ops.gallery.patch', body(req));
+    const art = game.store.tx(() => {
+      const a = views.setNote(String(req.params.id), input.operator_note);
+      opLog(`결과물 메모: ${a.title}`, { artifact_id: a.artifact_id, length: input.operator_note.length });
+      return a;
+    });
+    sendOk(res, { artifact: art });
+  });
+
+  r.get('/metrics', (req, res) => {
+    const q = check<{ session?: string }>('api/ops.metrics.query', query(req));
+    sendOk(res, views.metrics(q.session));
+  });
+
   // ---------- 세계 ----------
   r.get('/world', (_req, res) => sendOk(res, { global: game.world.global() }));
+
+  r.post('/world/reset', (req, res) => {
+    check<{ confirm: 'RESET' }>('api/ops.world.reset', body(req));
+    const out = game.store.tx(() => {
+      const o = views.resetWorld();
+      opLog('전역 세계 초기화', { cleared_flags: o.before.flags });
+      game.logger.log({ type: 'world_change', ok: true, action: 'global', target: 'reset', summary: `운영자가 전역 세계를 초기화했다 (플래그 ${o.before.flags.length}개 해제)` });
+      return o;
+    });
+    sendOk(res, { global: out.global, cleared_flags: out.before.flags });
+  });
 
   return r;
 }

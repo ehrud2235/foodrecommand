@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/api/ops.events.query",
+  "description": "GET /api/ops/sessions/:id/events 쿼리. 쿼리 값은 문자열로 온다.",
+  "type": "object",
+  "additionalProperties": false,
+  "not": { "required": ["after", "before"] },
+  "properties": {
+    "after": { "type": "string", "pattern": "^[0-9]{1,12}$" },
+    "before": { "type": "string", "pattern": "^[1-9][0-9]{0,11}$" },
+    "limit": { "type": "string", "pattern": "^([1-9][0-9]{0,2}|1000)$" },
+    "agent": { "type": "string", "pattern": "^agt_[A-Za-z0-9]{1,40}$" },
+    "action": { "type": "string", "pattern": "^[A-Z_]{1,20}$" },
+    "type": { "enum": ["auth", "action", "message", "submit", "stage", "world_change", "session", "operator", "error", "agent"] },
+    "target": { "type": "string", "pattern": "^[A-Za-z0-9_:.\\-]{1,64}$" },
+    "ok": { "enum": ["true", "false"] }
+  }
+}

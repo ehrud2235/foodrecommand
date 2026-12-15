@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loopland/api/ops.metrics.query",
+  "description": "GET /api/ops/metrics 쿼리. session이 없으면 최근 세션 전체와 합계.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "session": { "type": "string", "pattern": "^ses_[a-f0-9]{1,40}$" }
+  }
+}
