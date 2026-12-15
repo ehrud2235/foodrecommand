@@ -92,6 +92,12 @@ function collect(ctx: Ctx, target: string, quantity: number): void {
   const h = handlerFor(obj.id);
   if (!h?.collect) throw new GameError('ACTION_NOT_ALLOWED', `${obj.name}에서는 아직 모을 수 없다.`);
   h.collect(ctx, obj, quantity);
+  // params.item을 적었는데 다른 자원이 나왔으면 거부(트랜잭션이 되돌린다).
+  const want = ctx.params.item as string | undefined;
+  const got = ctx.out.inventory_changes.filter((c) => c.delta > 0).map((c) => c.item);
+  if (want && !got.includes(want)) {
+    throw new GameError('INVALID_REQUEST', `${obj.name}에서는 ${want}를 얻을 수 없다.`, `여기서 나오는 자원: ${got.join(', ')}`, { errors: [{ path: '/params/item', problem: '이 오브젝트에서 나오지 않는 자원' }], yields: got });
+  }
   ctx.out.details.object = obj.id;
 }
 

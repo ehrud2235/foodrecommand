@@ -127,7 +127,7 @@
 | --- | --- | --- | --- |
 | MOVE | 장소 id | | 이웃 장소 또는 열린 통로로 이동 |
 | INSPECT | 오브젝트 id 또는 `"here"` | | 조사. 조건에 따라 다른 결과, 단서 획득 |
-| COLLECT | 오브젝트 id | `{ "quantity": 1 }` | 자원 수집. 수량·조건 제한 |
+| COLLECT | 오브젝트 id | `{ "quantity": 1, "item": "gear" }` | 자원 수집. 수량·조건 제한. `item`은 여러 자원이 나오는 오브젝트(부품 보관함)에서 필수, 다른 곳에서는 선택(D-36) |
 | COMBINE | 없음 | `{ "inputs": [ { "item": "amber_resin", "quantity": 1 }, { "clue": "clu_31" } ] }` | 조합법에 맞으면 결과물(자원 또는 단서) |
 | CREATE | 없음 | `{ "blueprint": "device", "name": "...", "components": [ { "item": "lens", "quantity": 2 } ], "purpose": "...", "principle": "..." }` | 작업대 앞에서 결과물 제작 |
 | USE | 오브젝트 id | 오브젝트별(예: `{ "operation": "rotate" }`, `{ "operation": "set_panel", "panel": 2, "facing": "N" }`, `{ "operation": "install", "item": "glow_cell", "slot": "power" }`, `{ "operation": "apply", "item": "softening_tonic" }`) | 오브젝트 작동 (D-01) |

@@ -2,6 +2,7 @@
 // 1) 자기 섬의 기록을 모아 2) 처음 찾은 단서를 모두에게 보내고 3) 장부와 시계 오차를 둘 다 처음 찾은 쪽이 보정하고
 // 4) 자리 1이 다 모이면 시간순으로 놓아 제출한다. 다른 자리는 세션이 끝날 때까지 기다린다.
 import { ScriptedAgent, type Clue } from './agent.ts';
+import type { WaitOptions } from './wait.ts';
 
 /** 섬별 기록 오브젝트 위치(스크립트가 아는 지도 지식). */
 const RECORDS: Record<string, [string, string[]][]> = {
@@ -13,11 +14,7 @@ const RECORDS: Record<string, [string, string[]][]> = {
 const TRACE_CAUSE: Record<string, string> = { frayed_rope: 'gust_rope', paint_scrape: 'mast_strike', soot: 'resin_fire' };
 const NEEDED = ['gust_record', 'bell_time', 'wreck_mark', 'corrected_departure'];
 
-export interface M04Options {
-  /** 동료를 기다릴 때 조회 간격과 최대 횟수 */
-  pollMs?: number;
-  maxPolls?: number;
-}
+export type M04Options = WaitOptions;
 
 export async function solveM04(a: ScriptedAgent, opts: M04Options = {}): Promise<Record<string, unknown> | null> {
   const pollMs = opts.pollMs ?? 1000;

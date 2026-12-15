@@ -2,8 +2,8 @@
 
 ## 현재 상태 (다음 세션은 여기부터 읽는다)
 
-- 진행 Phase: **Phase 3 멀티 에이전트 협력(M04) — 완료** (2026-12-15). 다음은 **Phase 4 콘텐츠 확장(M02, M03, M05)**.
-- 다음 할 일: IMPLEMENTATION_PLAN.md Phase 4 표 순서대로. 미션 하나씩 끝까지(처리기 → 메커닉 → 스크립트 풀이 → 완주 테스트 → 커밋). 순서: M02(항구 크레인 조립 순서, `harbor.power_restored`로 케이블 리프트 열림 → PATH_BLOCKED HTTP 확인) → M03(관측소 별자리, 천구의 PROPOSE 검증) → M05(CREATE 장치 설계, 결과물 조건) → 콘텐츠 품질 자동 검사(TEST_PLAN 4절).
+- 진행 Phase: **Phase 4 콘텐츠 확장 — 진행 중**. M02 완료(2026-12-15, 커밋 "LOOPLAND Phase 4: Mission 02"). 다음은 **M03 사라진 별자리**.
+- 다음 할 일: M03(관측소 처리기: 망원경 sky_gap, 기록 캐비닛 별 기록 조각 5개(오염 1개), 일지 cracked_lens_year, 명판 star_count, 천구의 PROPOSE 검증 에이전트당 4회) → mechanics/m03 → 스크립트 풀이 → 완주 테스트 → 커밋. 그다음 M05(CREATE 장치 설계, 설치 현장 3곳, 결과물 조건) → 콘텐츠 품질 자동 검사(TEST_PLAN 4절) → Phase 4 마무리 문서.
 - 막힌 것: 없음.
 - 참고: 원문 설계와 지침은 `docs/source/`에 있다. 진행 순서와 재개 규칙은 IMPLEMENTATION_PLAN.md.
 
@@ -125,3 +125,20 @@
 - 실시간 채널은 테스트용 클라이언트로만 확인했다. 대시보드 화면은 Phase 5.
 - 메시지 본문 이스케이프는 대시보드 쪽 일(Phase 5에서 화면 테스트로 확인).
 - 사용자 Windows PC(USER-WIN) 실행은 아직 안 함.
+
+### Phase 4-1. M02 멈춰버린 항구 (2026-12-15)
+
+만든 것
+- server: `mission/mechanics/m02.ts`(설치 순서 변형, 제약 두 개, 단계 5개, 평가), `interaction/objects/harbor.ts`에 크레인(install·start, 튕겨 나옴), 정비 규칙, 부품 보관함(자원 고르기), 고철 더미, 작업대·용광로(조합법 안내), 케이블 리프트(전력 표시). COLLECT의 `params.item`(D-36).
+- content: 항구 오브젝트 문장.
+- runner: `providers/scripted/m02.ts`(제약 두 개로 순서 → 보관함 → 밤의 숲 나방 가루 → 모듈 3개 → 설치·가동 → 제출), `wait.ts`(제출하지 않는 자리의 대기, M04와 공용).
+- test: `api/m02.test.ts` 11개(변형 검사, 순서 6가지 완주, 보관함, 시설 안내, 크레인 규칙, 평가와 세계 변화).
+
+테스트 결과 (CLOUD): `npm run typecheck` 오류 0. `npm test` 89개 중 89개 통과.
+실행 확인 (CLOUD): node로 서버를 직접 띄움(포트 4399, 임시 DB) → curl로 등록·M02 세션(시드 39) → `npm run runner` 행동 25, 거부 0, 재시도 0, COMPLETED, 전역 플래그 `harbor.power_restored` → 서버 프로세스 종료 확인.
+
+설계와 다르게 한 것·새로 정한 것: D-36(COLLECT `item`), D-37(M02 판정 규칙). 원문 설계를 바꾸는 것은 없다.
+
+검증하지 않은 것·남은 것
+- PATH_BLOCKED는 여전히 HTTP로 닿지 않는다. 항구와 관측소를 함께 허용하는 자리가 없어서 이동 거부는 허용 섬 검사(AREA_NOT_ALLOWED)가 먼저 걸린다. 리프트 전력은 출구 정보와 조사 결과로만 보인다(CONTENT_DESIGN M02에 기록). 최종 보고의 남은 문제에 넣는다.
+- 스크립트 기준선은 여럿이 배정되면 자리 1만 푼다. 실제 AI 여럿의 분업은 Phase 6 LLM 실행기에서 관찰.

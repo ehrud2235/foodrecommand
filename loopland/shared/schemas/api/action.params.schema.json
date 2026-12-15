@@ -21,6 +21,12 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 10
+        },
+        "item": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$",
+          "maxLength": 40,
+          "description": "여러 자원이 나오는 오브젝트(부품 보관함)에서 고를 자원. 한 가지만 나오는 오브젝트에서는 그 자원이어야 한다"
         }
       }
     },

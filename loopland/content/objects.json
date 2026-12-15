@@ -302,6 +302,22 @@
         "installed": [],
         "running": false,
         "failed_installs": 0
+      },
+      "texts": {
+        "inspect": "정비 덮개 안에 슬롯 세 개가 있다: {slots}. 지금 끼워진 모듈: {installed}.",
+        "none": "없음",
+        "plate": "덮개 안쪽 명판: \"{first} 모듈을 끼운 다음에 {then} 모듈을 끼울 것.\"",
+        "running": "크레인이 낮게 웅웅거리며 돌아간다. 붐이 천천히 부두 위를 돈다.",
+        "installed_ok": "{module:이} {slot} 슬롯에 딸깍 맞물렸다.",
+        "ejected": "{module:을} {slot} 슬롯에 밀어 넣자 덜컥 소리와 함께 튕겨 나왔다. 아직 이 모듈을 끼울 차례가 아닌 듯하다.",
+        "not_module": "그것은 크레인 슬롯에 맞지 않는다.",
+        "not_module_hint": "크레인에는 빛 전지(glow_cell, 동력), 기어열(gear_train, 구동), 제어 카드(control_card, 제어)가 들어간다.",
+        "slot_full": "{slot} 슬롯은 이미 차 있다.",
+        "slot_mismatch": "{module:은} {slot} 슬롯 모양이 아니다.",
+        "start_ok": "레버를 당기자 세 모듈이 차례로 깨어나며 크레인이 움직이기 시작했다.",
+        "start_missing": "레버를 당겨도 움직이지 않는다. 빈 슬롯: {missing}.",
+        "already_running": "크레인은 이미 돌아가고 있다.",
+        "locked": "정비 덮개가 잠겨 있다. 이 탐험에서는 크레인을 손볼 수 없다."
       }
     },
     {
@@ -315,7 +331,8 @@
       "summary": "기름 얼룩이 묻은 두꺼운 장부",
       "description": "정비 기록과 배의 출입 기록이 함께 적혀 있다.",
       "texts": {
-        "departure": "출입 기록에 \"연락선 물새호, {time} 구름다리 아래 통과\"라고 적혀 있다. 장부 머리에는 \"모든 시각은 부두 시계 기준\"이라는 도장이 찍혀 있다."
+        "departure": "출입 기록에 \"연락선 물새호, {time} 구름다리 아래 통과\"라고 적혀 있다. 장부 머리에는 \"모든 시각은 부두 시계 기준\"이라는 도장이 찍혀 있다.",
+        "rule": "정비 규칙 한 줄에 굵게 밑줄이 그어져 있다: \"크레인 정비 시 {first} 모듈을 설치한 다음 {then} 모듈을 설치한다.\""
       }
     },
     {
@@ -365,6 +382,15 @@
           "copper_coil": 3,
           "punch_card": 1
         }
+      },
+      "texts": {
+        "inspect": "칸마다 남은 부품: {stock}.",
+        "collect": "보관함에서 {item} {n}개를 꺼냈다.",
+        "pick_item": "보관함에서 어떤 부품을 꺼낼지 정해야 한다.",
+        "pick_item_hint": "params.item에 다음 중 하나를 넣어라: {choices}.",
+        "empty_item": "{item} 칸이 비어 있다.",
+        "no_such": "보관함에 {item} 칸은 없다.",
+        "empty": "보관함이 텅 비었다."
       }
     },
     {
@@ -380,6 +406,11 @@
       "description": "쓸 만한 고철이 몇 조각 섞여 있다.",
       "initial_state": {
         "remaining": 4
+      },
+      "texts": {
+        "inspect": "쓸 만한 고철이 {remaining}조각 남아 있다. 용광로에서 두 조각을 녹이면 톱니 하나를 찍어낼 수 있다.",
+        "collect": "고철 {n}조각을 골라냈다.",
+        "empty": "쓸 만한 고철이 더 없다."
       }
     },
     {
@@ -406,7 +437,10 @@
       ],
       "role": "이 앞에서만 되는 조립과 장치 제작이 있다",
       "summary": "바이스와 공구가 놓인 작업대",
-      "description": "기어열, 제어 카드 같은 정밀 조립과 장치 제작을 할 수 있다."
+      "description": "기어열, 제어 카드 같은 정밀 조립과 장치 제작을 할 수 있다.",
+      "texts": {
+        "inspect": "바이스와 공구가 놓인 작업대. 여기서 할 수 있는 조립: {recipes}."
+      }
     },
     {
       "id": "furnace",
@@ -417,7 +451,10 @@
       ],
       "role": "이 앞에서만 되는 제련(유리를 렌즈로, 고철을 톱니로)",
       "summary": "붉게 달아오른 작은 용광로",
-      "description": "유리를 녹여 렌즈를 만들거나 고철을 녹여 톱니를 찍어낼 수 있다."
+      "description": "유리를 녹여 렌즈를 만들거나 고철을 녹여 톱니를 찍어낼 수 있다.",
+      "texts": {
+        "inspect": "붉게 달아오른 용광로. 여기서 할 수 있는 제련: {recipes}."
+      }
     },
     {
       "id": "lighthouse_lamp",
@@ -443,7 +480,11 @@
       ],
       "role": "관측소 통로의 전력 상태를 보여 준다",
       "summary": "관측소로 올라가는 리프트 곤돌라",
-      "description": "케이블이 하늘의 관측소까지 이어져 있다."
+      "description": "케이블이 하늘의 관측소까지 이어져 있다.",
+      "texts": {
+        "inspect_off": "곤돌라가 승강장에 멈춰 있다. 전력 표시등이 꺼져 있다.",
+        "inspect_on": "전력 표시등이 켜져 있고 곤돌라가 관측소를 오간다."
+      }
     },
     {
       "id": "record_cabinet",

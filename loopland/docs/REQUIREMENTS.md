@@ -9,13 +9,13 @@
 | R-01 | 에이전트 등록 및 인증 | Agent Gateway, Data | `POST /api/ops/agents`, `Authorization: Bearer` | TC-01, TC-02, TC-03, EX-01, EX-02 | 1 | 완료 (Phase 1, CLOUD 테스트) |
 | R-02 | 세션 관리 (여러 에이전트가 한 세션) | Session Manager | `POST /api/ops/sessions`, 참가자 배정 | TC-04, TC-10, EX-03 | 1, 3 | 완료 (Phase 3, CLOUD 테스트): 운영자 배정·시작·중단, 1~3인 세션, 자리별 허용 섬·시작 장소, 참가자별 위치·인벤토리·단서 분리, 동시 요청 일관성 |
 | R-03 | 월드 상태 조회 | World Engine, Gateway | `GET /api/agent/world`, `GET /api/agent/mission` | TC-05 | 1 | 완료 (Phase 1, CLOUD 테스트) |
-| R-04 | 행동 실행 | Interaction Engine | `POST /api/agent/action` | TC-06, TC-08, TC-09 | 2 | 일부: MOVE·INSPECT·COLLECT·COMBINE·USE·PROPOSE (유리숲 오브젝트 전부). CREATE와 항구·관측소 오브젝트는 Phase 4 |
+| R-04 | 행동 실행 | Interaction Engine | `POST /api/agent/action` | TC-06, TC-08, TC-09 | 2 | 일부: MOVE·INSPECT·COLLECT·COMBINE·USE·PROPOSE (유리숲 전부, 항구는 M05 설치 현장 빼고 전부, 관측소는 M04 기록). CREATE와 나머지는 Phase 4 |
 | R-05 | 서버 측 행동 검증 | Gateway(스키마), World/Interaction(규칙) | 모든 POST | TC-07, EX-04~EX-07 | 1, 2 | 일부: 스키마(요청·행동별 params·메시지) + 이동·대상·조건·자원·상한·수신자 규칙, 중복 요청 방지. 항구·관측소 장치 규칙은 Phase 4 |
-| R-06 | 미션 시스템 | Mission Engine | 미션 상태, 단계, 성공·실패 조건 | TC-12, 미션별 완주 테스트 | 2, 4 | 일부: 상태 기계, 단계 판정, 실패(제출·행동 상한) — M01, M04. M02·M03·M05는 Phase 4 |
-| R-07 | 자원 및 단서 | Interaction, Data | COLLECT, 인벤토리, 지식 | TC-09, EX-06 | 2 | 일부: 유리숲 자원 수집·인벤토리, 단서 획득·공유·조합(M01, M04 기록). 항구·관측소 자원은 Phase 4 |
+| R-06 | 미션 시스템 | Mission Engine | 미션 상태, 단계, 성공·실패 조건 | TC-12, 미션별 완주 테스트 | 2, 4 | 일부: 상태 기계, 단계 판정, 실패(제출·행동 상한) — M01, M02, M04. M03·M05는 Phase 4 |
+| R-07 | 자원 및 단서 | Interaction, Data | COLLECT, 인벤토리, 지식 | TC-09, EX-06 | 2 | 일부: 유리숲·항구 자원 수집(보관함 자원 고르기)·인벤토리, 단서 획득·공유·조합(M01, M02, M04). 관측소 자원은 Phase 4 |
 | R-08 | 정보 교환 | Interaction(메시지), Session | `POST /api/agent/message` | TC-11, EX-08 | 3 | 완료 (Phase 3, CLOUD 테스트): 지정 상대·all·다른 세션 차단, 단서 복사(처음 발견자 유지), untrusted 표시, 중복 요청 방지 |
-| R-09 | 제작 및 조합 | Interaction | COMBINE, CREATE | TC-09, EX-07 | 2, 4 | 일부: COMBINE(조합법 7개, 시설 검사). CREATE는 Phase 4 |
-| R-10 | 미션 검증 | Evaluation Engine | `POST /api/agent/submit` | TC-12, TC-13 | 2, 4 | 일부: 제출 검사·항목별 평가·결과물·세계 변화 — M01, M04 |
+| R-09 | 제작 및 조합 | Interaction | COMBINE, CREATE | TC-09, EX-07 | 2, 4 | 일부: COMBINE(조합법 7개, 시설 검사, 단서 조합). 시설 조사로 조합법 확인. CREATE는 Phase 4 |
+| R-10 | 미션 검증 | Evaluation Engine | `POST /api/agent/submit` | TC-12, TC-13 | 2, 4 | 일부: 제출 검사·항목별 평가·결과물·세계 변화 — M01, M02, M04 |
 | R-11 | 탐험 기록 (영구) | Event Logger, Data | `GET /api/agent/history`, Archive | TC-14, TC-15 | 1~4 | 일부: 행동·거부·단계·제출 기록, history, 재시작 유지 (Archive 화면은 Phase 5) |
 | R-12 | 관찰 대시보드 (실시간) | Web Dashboard, 실시간 채널 | Socket.IO `/ops`, 화면 A~E | 브라우저 테스트 UX-01~05 | 3, 5 | 일부: 실시간 채널 `/ops`(인증, 이벤트, 세션 방) Phase 3. 화면은 Phase 5 |
 | R-13 | 콘텐츠 관리 | Operator API, Mission/World 콘텐츠 로더 | `/api/ops/content/*`, 화면 F | API 테스트, 브라우저 테스트 | 5 | 대기 |

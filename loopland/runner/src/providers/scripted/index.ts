@@ -2,13 +2,16 @@
 import type { LooplandClient } from '../../client.ts';
 import { ScriptedAgent, type Log } from './agent.ts';
 import { solveM01 } from './m01.ts';
-import { solveM04, type M04Options } from './m04.ts';
+import { solveM02 } from './m02.ts';
+import { solveM04 } from './m04.ts';
+import type { WaitOptions } from './wait.ts';
 
-export interface ScriptedOptions extends M04Options {}
+export type ScriptedOptions = WaitOptions;
 
 /** 풀이: 제출할 답, 또는 null(제출은 동료가 하고 이 에이전트는 세션이 끝날 때까지 기다렸다). */
 const SOLVERS: Record<string, (a: ScriptedAgent, o: ScriptedOptions) => Promise<Record<string, unknown> | null>> = {
   m01: (a) => solveM01(a),
+  m02: (a, o) => solveM02(a, o),
   m04: (a, o) => solveM04(a, o),
 };
 
