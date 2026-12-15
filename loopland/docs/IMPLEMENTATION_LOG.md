@@ -3,7 +3,7 @@
 ## 현재 상태 (다음 세션은 여기부터 읽는다)
 
 - 진행 Phase: **Phase 7 품질 검증과 마무리 — 완료**(커밋 "LOOPLAND Phase 7: final verification and report"). MVP 개발 단계는 끝났다. 최종 보고는 [FINAL_REPORT.md](FINAL_REPORT.md).
-- 남은 확인 (사용자 쪽): ① Windows PC에서 `windows-start.bat` → 대시보드 → 실행기 실행(결과를 TEST_PLAN 7절 USER-WIN으로 적는다), ② 실제 LLM 실행(키를 클라우드 환경의 환경변수 `ANTHROPIC_API_KEY`로 넣고 새 세션에서, 또는 사용자 PC에서), ③ Definition of Done 12번(지역·미션 목적이 구분되는지) 사람 확인.
+- 남은 확인 (사용자 쪽): ① Windows PC에서 `windows-start.bat` → 대시보드 → 실행기 실행(1차는 `store.ts` 누락으로 실패 → 고침, 2차 확인 대기. 결과를 TEST_PLAN 7절 USER-WIN으로 적는다), ② 실제 LLM 실행(키를 클라우드 환경의 환경변수 `ANTHROPIC_API_KEY`로 넣고 새 세션에서, 또는 사용자 PC에서), ③ Definition of Done 12번(지역·미션 목적이 구분되는지) 사람 확인.
 - 다음 개발 제안: FINAL_REPORT 10절.
 - 참고: 원문 설계와 지침은 `docs/source/`. CLOUD에서 Docker를 쓰려면 `dockerd`를 직접 띄우고 TEST_PLAN 7절의 빌드 방법(프록시 CA를 믿는 기반 이미지, `--network host`)을 쓴다.
 
@@ -296,4 +296,11 @@ Phase 4 정리
 - 갤러리의 장치 설계 문장에 `lighthouse_lamp` 같은 id가 보이는 것은 스크립트 에이전트가 쓴 글이다(화면은 에이전트 글을 그대로 보여 줌).
 
 검증하지 않은 것: USER-WIN, 실제 LLM 공급자, 공식 기반 이미지로 일반 네트워크 Docker 빌드, Definition of Done 12번(사람 관찰).
+
+### Phase 7 뒤: USER-WIN 1차 확인과 수정 (2026-12-15)
+
+- 사용자 Windows PC(Node 26.13.1, 브랜치 ZIP)에서 `windows-start.bat`이 `npm start`에서 `ERR_MODULE_NOT_FOUND server/src/data/store.ts`로 실패.
+- 원인: `.gitignore`의 `data`가 소스 폴더 `server/src/data/`까지 빼서 저장소 저장 계층 파일이 커밋된 적이 없었다. CLOUD 확인(테스트·실제 프로세스·Docker)은 모두 그 파일이 있는 작업 폴더에서 돌아 놓쳤다. 이전 보고의 "CLOUD 실제 실행 확인"은 작업 폴더 기준이었고, 저장소에서 받은 사본 기준은 아니었다.
+- 수정: ignore 규칙을 최상위 폴더로 고정, `store.ts` 추가, 재발 방지 테스트 `test/unit/repo.test.ts`(옛 규칙에서 실패, 새 규칙에서 통과, git이 아닌 사본에서는 건너뜀을 확인).
+- 확인 방법을 바꿈: 이제 푸시된 브랜치를 `git archive`로 새 폴더(공백·괄호 포함 경로)에 풀어 `npm ci`부터 다시 확인한다. 결과: 타입 검사 0, `npm test` 165/165, 빌드, 기본 설정 `npm start`, 대시보드 스크립트 실행 완주, 브라우저 8/8 (CLOUD). `npm test`는 이 테스트를 더해 166개.
 

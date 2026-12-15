@@ -143,3 +143,11 @@ LLM: 키가 없어 미검증.
 - 실제 서버 프로세스 + 브라우저 대시보드: 다섯 미션(1·1·3·3·2인, 에이전트 10명, 시드 61~65)의 실행기를 화면 B "실행" 버튼으로 동시에 띄움 → 모두 FINISHED·COMPLETED, 요청 89·거부 0, 메시지 4·공유 단서 7, 결과물 5개 통과, 전역 플래그 5개, 브라우저 오류 0.
 - USER-WIN, LLM: 아직 없음(FINAL_REPORT 6절).
 
+### USER-WIN 1차 확인 (2026-12-15, 사용자 Windows PC, Node 26.13.1, GitHub에서 브랜치 ZIP으로 받음)
+
+- `windows-start.bat` 실행 → 패키지 설치·대시보드 빌드를 지나 `npm start`에서 실패: `ERR_MODULE_NOT_FOUND ... server/src/data/store.ts`.
+- 원인: `.gitignore`의 `data`(DB 폴더용)가 `server/src/data/`까지 빼서 `store.ts`가 저장소에 한 번도 들어가지 않았다. CLOUD의 모든 확인은 그 파일이 있는 작업 폴더에서 돌아서 놓쳤다(Docker 빌드도 작업 폴더를 복사).
+- 수정(커밋 "Fix: commit server/src/data/store.ts"): ignore 규칙을 최상위 폴더로 고정(`/data` 등)하고 파일을 추가. 재발 방지 단위 테스트 `test/unit/repo.test.ts`(소스가 ignore에 걸리면 실패, git이 아닌 사본에서는 건너뜀).
+- 수정 뒤 CLOUD에서 사용자와 같은 방식으로 확인: 푸시된 브랜치를 GitHub ZIP과 같은 `git archive`로 공백·괄호가 든 새 폴더에 풀고 `npm ci` → 타입 검사 0 → `npm test` 165/165 → `build:web` → 아무 환경변수 없이 `npm start`(data 폴더·운영자 키 자동 생성, `/` 200) → 대시보드 API로 스크립트 실행 FINISHED·세션 COMPLETED → 브라우저 테스트 8/8.
+- USER-WIN 2차 확인 대기.
+
