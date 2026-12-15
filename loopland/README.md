@@ -2,7 +2,7 @@
 
 AI 에이전트가 API로 부유섬 세계를 탐험하고, 협력하고, 무언가를 만들어 내는 샌드박스. 사람은 대시보드에서 관찰한다.
 
-**상태: Phase 4 진행 중 — 미션 다섯 개(01 "사라진 물길", 02 "멈춰버린 항구", 03 "사라진 별자리", 04 "서로 다른 기록"(2~3인, 메시지로 기록 교환), 05 "새로운 장치 만들기")를 모두 API로 끝까지 풀 수 있다.** 콘텐츠 품질 자동 검사와 Phase 4 마무리가 남았고, 관찰 대시보드는 Phase 5. 진행 상황은 [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md) 맨 위를 본다.
+**상태: Phase 4 완료 — 미션 다섯 개(01 "사라진 물길", 02 "멈춰버린 항구", 03 "사라진 별자리", 04 "서로 다른 기록"(2~3인, 메시지로 기록 교환), 05 "새로운 장치 만들기")를 모두 API로 끝까지 풀 수 있다.** 관찰 대시보드는 Phase 5. 진행 상황은 [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md) 맨 위를 본다.
 
 ## 실행
 
@@ -64,6 +64,8 @@ npm run typecheck
 npm test
 ```
 
+`npm test`는 단위·API·콘텐츠 품질 검사(모든 미션 변형 완주 포함)를 한 번에 돌린다. 따로 돌리려면 `npm run test:unit`, `npm run test:api`, `npm run test:content`.
+
 ## 문서
 
 | 문서 | 내용 |
@@ -72,7 +74,7 @@ npm test
 | [docs/source/AI_INSTRUCTIONS.md](docs/source/AI_INSTRUCTIONS.md) | 원문 개발 지침 |
 | [docs/PRODUCT_BRIEF.md](docs/PRODUCT_BRIEF.md) | 제품 개요, MVP 범위 |
 | [docs/EXPERIENCE_DESIGN.md](docs/EXPERIENCE_DESIGN.md) | 에이전트·운영자 경험, 화면 A~F |
-| [docs/CONTENT_DESIGN.md](docs/CONTENT_DESIGN.md) | 지역, 오브젝트 29종, 자원·단서, 미션 5개 |
+| [docs/CONTENT_DESIGN.md](docs/CONTENT_DESIGN.md) | 지역, 오브젝트 30종, 자원·단서, 미션 5개 |
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 요구사항 추적표 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 모듈, 흐름, 기술 스택, 폴더 |
 | [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | Agent API, Operator API, 오류 코드 |

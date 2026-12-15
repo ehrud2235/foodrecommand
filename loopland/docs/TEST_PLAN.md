@@ -8,10 +8,10 @@
 | --- | --- | --- | --- |
 | 단위 | `test/unit/` | Node.js Test Runner + tsx | `npm run test:unit` |
 | API 통합 | `test/api/` | 실제 HTTP 서버(임시 포트, 메모리 DB) + fetch | `npm run test:api` |
-| 멀티 에이전트 | `test/multi/` | 스크립트 에이전트 여러 개 동시 실행 | `npm run test:multi` |
+| 멀티 에이전트 | `test/api/`(phase3, m04, m03의 3인 세션 등), `test/content/`(M04 2·3인 변형) | 스크립트 에이전트 여러 개 동시 실행 | `npm run test:api`, `npm run test:content` (따로 `test/multi/`를 두지 않음, D-45) |
 | 콘텐츠 품질 | `test/content/` | 콘텐츠 파일 정적 검사 + 시드별 완주 | `npm run test:content` |
 | 브라우저 | `test/e2e/` | Playwright(Chromium) | `npm run test:e2e` |
-| 전체 | | | `npm test` (e2e 제외), `npm run test:all` |
+| 전체 | | | `npm test` (단위 + API + 콘텐츠 품질, e2e 제외). `npm run test:all`은 e2e를 만드는 Phase 5에서 |
 
 ## 2. 핵심 기능 테스트 (설계 9-1)
 
@@ -60,6 +60,10 @@
 - 미션마다 쓰는 행동 종류가 3가지 이상이고, 미션끼리 행동 분포가 다르다.
 - 미션마다 장소 3곳 이상을 방문해야 끝난다(다른 지역·장소로 갈 이유).
 - 세계 변화가 다음 세션 결과를 바꾼다(M01 완료 후 물빛 유리 수집 가능 등).
+
+구현 (Phase 4, D-45): `test/content/quality.test.ts`. 오브젝트 겹침은 "역할·요약이 서로 다름 + 결과 문장이 있으면 저만의 문장 하나 이상 + 행동과 문장 묶음이 똑같은 오브젝트 없음"으로 본다. 행동 분포 차이는 미션별 행동 비율의 차이 합(L1) 0.3 이상. 완주는 미션 변형 종류마다 첫 시드(M01 원인 3, M02 순서 6, M03 모양 6, M04 원인 3 × 2·3명, M05 문제 3 = 24 실행).
+
+결과 (CLOUD, 2026-12-15): 행동 종류 M01 3~5, M02 5, M03 4, M04 3, M05 6. 방문 장소 4~5곳. 미션 간 행동 분포 차이 0.46~0.94. 수집 오브젝트끼리 자원 조합이 겹치지 않음. 세계 변화 다섯 가지가 모두 다음 세션의 조사·준비 결과를 바꿈.
 
 사람 확인(Phase 7): 목표가 명확한가, 과정이 충분한가, 미션 경험이 서로 다른가.
 

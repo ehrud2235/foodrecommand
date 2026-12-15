@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:unit": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec \"test/unit/*.test.ts\"",
     "test:api": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec \"test/api/*.test.ts\"",
-    "test": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec \"test/unit/*.test.ts\" \"test/api/*.test.ts\"",
+    "test:content": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec \"test/content/*.test.ts\"",
+    "test": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec \"test/unit/*.test.ts\" \"test/api/*.test.ts\" \"test/content/*.test.ts\"",
     "runner": "node --disable-warning=ExperimentalWarning --import tsx runner/src/cli.ts"
   },
   "dependencies": {
