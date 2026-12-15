@@ -2,8 +2,8 @@
 
 ## 현재 상태 (다음 세션은 여기부터 읽는다)
 
-- 진행 Phase: **Phase 2 첫 번째 탐험 시나리오(M01) — 완료** (2026-12-15). 다음은 **Phase 3 멀티 에이전트 협력(M04)**.
-- 다음 할 일: IMPLEMENTATION_PLAN.md Phase 3 표 순서대로. `POST /api/agent/message`(수신자 검사, 단서 복사, untrusted 표시) → COMBINE 단서 조합(보정된 출항 시각) → M04 오브젝트 처리기(유리숲 기둥·잔해, 항구 장부·시계, 관측소 일지·종)와 mechanics/m04 → 이벤트 실시간 채널 기반(Socket.IO `/ops`) → runner scripted m04(2인·3인) → 테스트(TC-10, TC-11, EX-08, EX-11, EX-12, M04 완주).
+- 진행 Phase: **Phase 3 멀티 에이전트 협력(M04) — 완료** (2026-12-15). 다음은 **Phase 4 콘텐츠 확장(M02, M03, M05)**.
+- 다음 할 일: IMPLEMENTATION_PLAN.md Phase 4 표 순서대로. 미션 하나씩 끝까지(처리기 → 메커닉 → 스크립트 풀이 → 완주 테스트 → 커밋). 순서: M02(항구 크레인 조립 순서, `harbor.power_restored`로 케이블 리프트 열림 → PATH_BLOCKED HTTP 확인) → M03(관측소 별자리, 천구의 PROPOSE 검증) → M05(CREATE 장치 설계, 결과물 조건) → 콘텐츠 품질 자동 검사(TEST_PLAN 4절).
 - 막힌 것: 없음.
 - 참고: 원문 설계와 지침은 `docs/source/`에 있다. 진행 순서와 재개 규칙은 IMPLEMENTATION_PLAN.md.
 
@@ -97,4 +97,31 @@
 검증하지 않은 것·남은 것
 - PATH_BLOCKED(닫힌 통로)를 HTTP로 확인할 미션이 아직 없다(통로가 닫힌 섬을 허용하는 미션이 없음). 단위 테스트로만 확인. Phase 4에서 M02 완료 전후 이동으로 확인한다.
 - 항구·관측소 오브젝트의 행동 처리기와 CREATE는 Phase 4. 지금은 그 오브젝트를 조사하면 기본 설명만 나온다.
+- 사용자 Windows PC(USER-WIN) 실행은 아직 안 함.
+
+### Phase 3. 멀티 에이전트 협력 — M04 (2026-12-15)
+
+목표: 여러 에이전트가 한 세션에서 상태를 따로 갖고, 메시지와 단서를 주고받아 공동 미션을 끝낸다. → 달성.
+
+만든 것
+- server: `interaction/message.ts`(`POST /api/agent/message`: 수신자 검사, 단서 사본, 처음 발견자 유지, 받는 쪽 협력 상태 갱신, 단계 판정), `interaction/clueRecipes.ts`(단서 조합), `interaction/objects/harbor.ts`·`observatory.ts`(M04 기록), `forest.ts`에 새김글·잔해 흔적·기념 명판, `mission/mechanics/m04.ts`(시드 변형, 단계, 평가, 결과물, 기념 명판 갱신), `realtime/opsChannel.ts`(Socket.IO `/ops`). 메커닉 연결점에 결과물·통과 뒤 전역 갱신을 더함. 받은함은 받는 사람 사본 id를 보여 줌.
+- content: M04 기록 문장, 오브젝트 `bridge_memorial`(30번째), `clues.json`의 보정 시각 문장 틀.
+- runner: `providers/scripted/m04.ts`(자기 섬 기록 → 모두에게 공유 → 장부·시계를 찾은 쪽이 보정 → 자리 1이 제출, 나머지는 세션 끝까지 대기), 섬 건너기 이동.
+- test: `api/phase3.test.ts` 9개, `api/m04.test.ts` 7개, `api/realtime.test.ts` 4개, `unit/interaction.test.ts`에 단서 조합 1개.
+
+테스트 결과 (환경: CLOUD, Node 22.23.5)
+- `npm run typecheck`: 오류 0. `npm test`: 78개 중 78개 통과(단위 29, API 49).
+- 통과: TC-10, TC-11, EX-08, EX-11, EX-12(남은 수지 1개를 셋이 동시에 → 1명 성공·2명 DEPLETED, 동시 행동 6개의 tick이 빠짐없이 1씩), 단서 공유·조합, M04 제출 평가(보정 안 한 시각, 순서, 원인, 증거 각각 반려), 협력 상태, 끝난 세션 메시지 거부, 실시간 채널(인증, 이벤트, 세션 방, 메시지·세계 변화).
+- M04 완주: 원인 3가지 × 2인·3인 = 6개 모두 통과(테스트 안에서 에이전트들이 동시에 돎).
+- 실행 확인 (CLOUD): `npm start`(포트 4399, 임시 DB, 환경변수 운영자 키) → curl로 에이전트 3개 등록, M04 세션(시드 21, 3인) 생성·시작 → `npm run runner`를 토큰마다 따로 3개 프로세스로 동시에 실행 → 모두 COMPLETED(행동 2+3+5, 거부 0, 재시도 0, 제출 1회). 운영자 API에서 단계 4개 완료, 참가자별 단서 7개, 전역 플래그 `world.bridge_memorial`과 재구성 기록 확인. 같은 서버에서 2인 세션(시드 22)도 COMPLETED(행동 6+5).
+- 실행 확인 중 알게 된 것: `npm start`를 띄운 npm 프로세스만 종료하면 그 아래 node 서버가 남는다. 서버 프로세스 번호로 따로 종료했다(사용자 PC에서는 Ctrl+C가 둘 다 끝낸다).
+
+설계와 다르게 한 것·새로 정한 것: D-31(메시지 규칙), D-32(단서 조합은 코드 규칙 + 콘텐츠 문장), D-33(M04 시각·순서·판정 규칙), D-34(기념 명판 오브젝트), D-35(실시간 채널 방 규칙, socket.io-client 추가). 원문 설계를 바꾸는 것은 없다.
+
+고친 문제
+- 단서를 나누는 메시지 뒤에 단계 판정을 하지 않아 "기록 교환" 단계가 다음 행동 때까지 완료되지 않았다(테스트가 잡음) → 단서를 담은 메시지 뒤에도 단계 판정.
+
+검증하지 않은 것·남은 것
+- 실시간 채널은 테스트용 클라이언트로만 확인했다. 대시보드 화면은 Phase 5.
+- 메시지 본문 이스케이프는 대시보드 쪽 일(Phase 5에서 화면 테스트로 확인).
 - 사용자 Windows PC(USER-WIN) 실행은 아직 안 함.

@@ -49,3 +49,15 @@ test('조합법: 재료와 결과물이 모두 자원 목록에 있고, 시설�
   }
   assert.ok(content.recipes.some((r) => r.output.item === 'softening_tonic' && r.station === null), 'M01 연화제는 숲에서 만들 수 있다');
 });
+
+test('단서 조합: 입력·결과 단서 유형이 콘텐츠에 있고, 결과 단서에는 문장 틀이 있다', async () => {
+  const { allClueRecipes } = await import('../../server/src/interaction/clueRecipes.ts');
+  await import('../../server/src/mission/mechanics/all.ts');
+  assert.ok(allClueRecipes().length >= 1);
+  for (const r of allClueRecipes()) {
+    for (const t of [...r.inputs, r.output]) assert.ok(content.clues.has(t), `없는 단서 유형: ${t}`);
+    assert.ok(content.clues.get(r.output)!.text, `${r.output} 문장 틀 없음`);
+  }
+  assert.equal(content.clueText('corrected_departure', { ledger: '23:16', drift: 12, time: '23:04' }),
+    '항구 장부의 23:16에서 시계 오차 12분을 빼면, 배가 다리 아래를 지난 실제 시각은 23:04이다.');
+});

@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CONTENT_DIR, loadContent } from '../../server/src/content/loader.ts';
 
-test('콘텐츠: 섬 3, 장소 13, 오브젝트 29, 미션 5를 스키마 검사와 함께 읽는다', () => {
+test('콘텐츠: 섬 3, 장소 13, 오브젝트 30, 미션 5를 스키마 검사와 함께 읽는다', () => {
   const c = loadContent();
   assert.equal(c.areas.size, 3);
   assert.equal(c.locations.size, 13);
-  assert.equal(c.objects.size, 29);
+  assert.equal(c.objects.size, 30);
   assert.deepEqual([...c.missions.keys()].sort(), ['m01', 'm02', 'm03', 'm04', 'm05']);
   assert.match(c.hash, /^[0-9a-f]{16}$/, '콘텐츠 버전(해시 앞 16자)');
   for (const m of c.missions.values()) {

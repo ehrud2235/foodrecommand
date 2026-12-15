@@ -33,16 +33,19 @@ export function submit(game: Game, agentId: string, raw: unknown): WriteResult {
   }
   const answer = checkWith<Record<string, unknown>>(def.submission_schema, body.answer);
   const evidenceTypes = new Map<string, string>();
+  const evidenceOrigins = new Map<string, string>();
   for (const id of evidenceIds(answer)) {
-    const r = game.store.get('SELECT clue_type FROM discoveries WHERE discovery_id = ? AND session_id = ? AND holder_agent_id = ?', id, session.session_id, agentId);
+    const r = game.store.get('SELECT clue_type, origin_agent_id FROM discoveries WHERE discovery_id = ? AND session_id = ? AND holder_agent_id = ?', id, session.session_id, agentId);
     if (!r) throw new GameError('CLUE_NOT_FOUND', `갖고 있지 않은 단서: ${id}`, 'GET /api/agent/world의 clues에서 내 단서 id를 확인하라.', { clue: id });
     evidenceTypes.set(id, String(r.clue_type));
+    evidenceOrigins.set(id, String(r.origin_agent_id));
   }
+  const input = { answer, submitterId: agentId, evidenceTypes, evidenceOrigins };
 
   game.sessions.markInProgress(session);
   game.sessions.setState(game.sessions.get(session.session_id), 'SUBMITTED');
   const view = missionViewOf(game, game.sessions.get(session.session_id), def);
-  const criteria: Criterion[] = mech.evaluate(view, { answer, submitterId: agentId, evidenceTypes });
+  const criteria: Criterion[] = mech.evaluate(view, input);
   const stats = usageStatsOf(view.sw);
   const fmt = (m: Record<string, number>) => Object.entries(m).map(([k, v]) => `${game.content.items.get(k)?.name ?? k} ${v}`).join(', ') || '없음';
   criteria.push({ id: 'resources', label: '자원 활용', result: 'info', note: `수집: ${fmt(stats.collected)} / 제작: ${fmt(stats.crafted)} / 사용: ${fmt(stats.used)}` });
@@ -76,20 +79,23 @@ export function submit(game: Game, agentId: string, raw: unknown): WriteResult {
     };
   }
 
-  // 통과: 결과물(탐험 기록), 전역 세계 변화(처음 한 번), 마지막 단계 완료
+  // 통과: 결과물(미션이 정하지 않으면 탐험 기록), 전역 세계 변화(처음 한 번), 미션별 전역 갱신, 마지막 단계 완료
   const artifactId = newId('art', 4);
+  const art = mech.artifact?.(view, input) ?? {
+    kind: 'expedition_record', title: `${def.title} 탐험 기록`, content: { mission_id: def.id, seed: session.seed, answer, submitted_by: agentId },
+  };
   game.store.run(`INSERT INTO artifacts (artifact_id, session_id, kind, title, creator_ids, content, evaluation, created_at) VALUES (?,?,?,?,?,?,?,?)`,
-    artifactId, session.session_id, 'expedition_record', `${def.title} 탐험 기록`, json.str(parts.map((p) => p.agent_id)),
-    json.str({ mission_id: def.id, seed: session.seed, answer, submitted_by: agentId }), json.str(evaluation), at);
+    artifactId, session.session_id, art.kind, art.title, json.str(parts.map((p) => p.agent_id)), json.str(art.content), json.str(evaluation), at);
   const worldChanges: string[] = [];
   const g = game.world.global();
   if (!g.flags.includes(def.world_change.flag)) {
     g.flags.push(def.world_change.flag);
     g.chronicle.push({ flag: def.world_change.flag, mission_id: def.id, session_id: session.session_id, at, note: def.world_change.description });
-    game.world.saveGlobal(g);
     worldChanges.push(def.world_change.flag);
     game.logger.log({ type: 'world_change', session_id: session.session_id, agent_id: agentId, ok: true, action: 'global', target: def.world_change.flag, summary: def.world_change.description, tick });
   }
+  mech.afterPass?.(view, input, { global: g, sessionId: session.session_id, at, participantNames: parts.map((p) => game.agents.get(p.agent_id).display_name) });
+  game.world.saveGlobal(g);
   // 통과는 미션 전체 완료: 남은 단계도 모두 완료로 표시한다.
   const stageChanges = advanceStages(game, session.session_id, def.stages.map((s) => s.id));
   game.logger.log({ type: 'submit', session_id: session.session_id, agent_id: agentId, ok: true, action: 'SUBMIT', summary: `제출 통과: ${def.title} 완료`, payload: { answer, evaluation, artifact_id: artifactId }, tick });

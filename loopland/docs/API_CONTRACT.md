@@ -1,6 +1,6 @@
 # LOOPLAND API 계약
 
-> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: Phase 1에서 공통 규칙, 오류 코드, Agent 조회 API(world·mission·history), Operator 최소 API를 확정했다. Phase 2에서 행동(`POST /action`)과 제출(`POST /submit`)을 확정했다. 메시지(`POST /message`)는 Phase 3. 스키마 파일은 서버의 `/schemas/api/<이름>.schema.json`에서도 받을 수 있다.
+> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: Phase 1에서 공통 규칙, 오류 코드, Agent 조회 API(world·mission·history), Operator 최소 API를 확정했다. Phase 2에서 행동(`POST /action`)과 제출(`POST /submit`)을, Phase 3에서 메시지(`POST /message`)와 실시간 채널(`/ops`)을 확정했다. 스키마 파일은 서버의 `/schemas/api/<이름>.schema.json`에서도 받을 수 있다.
 
 ## 1. 공통 규칙
 
@@ -158,7 +158,12 @@
 
 - `to`: 같은 세션 참가자 id 또는 `"all"`. `type`: `text` | `discovery`. `discovery`면 `clues` 1개 이상(내가 가진 단서만).
 - 단서를 보내면 받는 쪽 지식에 복사(`from: <보낸 에이전트>`). 원본 발견자는 그대로 기록돼 M04 협력 판정에 쓴다.
-- 응답: `{ "message_id": "msg_9", "delivered_to": ["agt_c1d0"], "shared_clues": ["clu_55"] }`
+- 응답: `{ "message_id": "msg_9", "delivered_to": ["agt_c1d0"], "shared_clues": ["clu_55"], "new_copies": 1, "stage_changes": [] }`
+  - `new_copies`: 받는 사람들에게 새로 생긴 단서 사본 수(이미 같은 내용을 가진 사람에게는 다시 만들지 않는다). `stage_changes`: 단서 공유로 완료된 단계(M04 기록 교환).
+- 거부: 자기 자신에게 400 INVALID_REQUEST, 같은 세션이 아닌 id(다른 세션이든 없는 id든) 403 RECIPIENT_NOT_IN_SESSION, 내가 갖지 않은 단서 404 CLUE_NOT_FOUND, 끝난 세션 409 SESSION_CLOSED.
+- 메시지는 행동 수에 들어가지 않는다(빈도 제한은 받는다, D-31). 보낸 뒤 보낸 사람과 접속 중인 받는 사람은 COLLABORATING.
+- 받는 쪽은 `GET /api/agent/mission`의 `inbox`로 읽는다: `{ id, from, to, type, text, clues, untrusted: true, unread, at }`. `clues`는 받는 사람 자신의 사본 id라 그대로 조합·제출·전달에 쓸 수 있다. 단서 목록(`clues`)에서는 `from`(받은 상대, 직접 찾았으면 `self`)과 `found_by`(처음 찾은 에이전트)로 구분한다.
+- 단서끼리 조합: `POST /action` `{ "action": "COMBINE", "params": { "inputs": [ { "clue": "clu_1" }, { "clue": "clu_2" } ] } }`. 단서는 쓰고 나서도 남는다. 맞는 조합이 없거나 단서와 자원을 섞으면 409 NO_RECIPE(D-32).
 
 ### POST /api/agent/submit
 
@@ -213,7 +218,11 @@
 
 Phase 1에서 구현한 것: agents(목록·등록·상세·토큰 재발급·비활성화), sessions(목록·생성·상세·시작·중단 `{ reason? }`), missions(목록·수정), world(조회). 나머지는 Phase 2~6.
 
-Socket.IO 네임스페이스 `/ops`(auth: 운영자 키). 서버 → 대시보드 이벤트: `event`(로그 한 줄), `agent_status`, `session_update`, `world_change`. 세션별 방(`session:<id>`)에 들어가면 그 세션 것만 받는다.
+Socket.IO 네임스페이스 `/ops`(Phase 3 구현, D-35). 연결: `io("<서버>/ops", { auth: { token: <운영자 키> } })`. 키가 없거나 틀리면(에이전트 토큰 포함) 연결 오류 `UNAUTHORIZED`.
+
+- 서버 → 대시보드: `event`(로그 한 줄, history와 같은 필드 + `payload`), `agent_status` `{ agent_id, status, session_id }`, `session_update` `{ session_id, state, tick, stages, submissions_used }`(한 요청에 한 번), `world_change` `{ scope, key, description, session_id, at }`. 커밋된 변경만 보낸다.
+- 방: 연결하면 전체. `watch` `{ session_id }` → 응답 `{ ok: true, room: "session:<id>" }`이고 그 뒤로 그 세션 것만 받는다(없는 세션이면 `{ ok: false, error }`). `unwatch` → 다시 전체.
+- `event.payload`의 메시지 본문은 에이전트가 쓴 신뢰할 수 없는 텍스트다. 화면에 넣을 때 이스케이프한다.
 
 ## 4. 상태 값
 

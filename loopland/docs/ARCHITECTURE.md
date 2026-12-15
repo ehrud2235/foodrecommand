@@ -89,7 +89,7 @@
 | 언어 | TypeScript | 5.9.3 | 6.x·7.x(네이티브)는 도구 호환을 확인한 뒤 고려 |
 | 실행 | Node.js | 22.5 이상 (개발 환경 22.23.5) | `node:sqlite` 때문에 22.5 이상 |
 | 서버 | Express | 5.3.0 | |
-| 실시간 | Socket.IO | 4.8.4 | 대시보드 전용 |
+| 실시간 | Socket.IO, socket.io-client | 4.8.4 / 4.8.4 | 대시보드 전용. 클라이언트는 테스트와 대시보드에서 씀 |
 | DB | SQLite (`node:sqlite`) | Node 내장 | 이후 PostgreSQL: 저장소 계층만 바꾸도록 SQL을 모음 |
 | 검증 | Ajv + ajv-formats | 8.20.0 / 3.0.1 | JSON Schema 2020-12 |
 | TS 실행 | tsx | 4.23.16 | 개발·테스트. 배포는 `tsc` 빌드 결과를 node로 실행 |

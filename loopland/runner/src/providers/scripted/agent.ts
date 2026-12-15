@@ -3,7 +3,17 @@ import type { LooplandClient, Reply } from '../../client.ts';
 
 export type Log = (line: string) => void;
 
-export interface Clue { id: string; type: string; title: string; data: Record<string, any> }
+/** 섬 사이 통로 양 끝(스크립트가 아는 지도 지식): [출발 섬 쪽 장소, 도착 섬 쪽 장소] */
+const GATEWAYS: Record<string, [string, string]> = {
+  'forest>harbor': ['forest.landing', 'harbor.pier'],
+  'harbor>forest': ['harbor.pier', 'forest.landing'],
+  'harbor>observatory': ['harbor.lighthouse', 'observatory.lift'],
+  'observatory>harbor': ['observatory.lift', 'harbor.lighthouse'],
+  'observatory>forest': ['observatory.gallery', 'forest.spring'],
+  'forest>observatory': ['forest.spring', 'observatory.gallery'],
+};
+
+export interface Clue { id: string; type: string; title: string; data: Record<string, any>; from: string; found_by: string }
 
 export class ScriptedAgent {
   world: any = null;
@@ -55,6 +65,18 @@ export class ScriptedAgent {
     const path: string[] = [];
     for (let at = dest; at !== this.here; at = prev.get(at)!) path.unshift(at);
     for (const step of path) await this.act('MOVE', step);
+  }
+
+  /** 섬을 건너 이동: 통로가 있는 장소로 간 뒤 건너고, 도착한 섬 안에서 목적지로 간다. */
+  async travel(dest: string): Promise<void> {
+    const area = dest.split('.')[0];
+    if (this.world.location.area !== area) {
+      const gate = GATEWAYS[`${this.world.location.area}>${area}`];
+      if (!gate) throw new Error(`${this.world.location.area}에서 ${area}로 건너는 길을 모른다`);
+      await this.moveTo(gate[0]);
+      await this.act('MOVE', gate[1]);
+    }
+    await this.moveTo(dest);
   }
 
   /** 태양 프리즘을 돌려 원하는 빛으로 맞춘다(프리즘이 있는 착륙장으로 이동). */

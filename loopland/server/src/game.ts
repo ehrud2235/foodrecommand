@@ -150,6 +150,25 @@ export class Game {
     return after;
   }
 
+  /** 다른 에이전트의 요청 때문에 상태가 바뀔 수 있을 때(메시지를 받음). 연결이 끊긴 에이전트는 건드리지 않고, 마지막 활동 시각도 바꾸지 않는다. */
+  refreshStatus(agentId: string): void {
+    const a = this.agents.get(agentId);
+    const before = this.agents.effectiveStatus(a);
+    if (before === 'DISCONNECTED') return;
+    const cur = this.sessions.current(agentId);
+    const state = cur?.session.state ?? null;
+    const live = state === 'IN_PROGRESS' || state === 'SUBMITTED';
+    const after = AgentRegistry.decide({
+      connected: true, rejects: a.consecutive_rejects, sessionState: state,
+      collaborating: live && cur ? this.collaborating(cur.session.session_id, agentId) : false,
+    });
+    if (after === before) return;
+    this.store.run('UPDATE agents SET status = ? WHERE agent_id = ?', after, agentId);
+    const sessionId = cur && live ? cur.session.session_id : null;
+    this.logger.log({ type: 'agent', agent_id: agentId, session_id: sessionId, ok: true, action: 'STATUS', summary: `상태 ${before} → ${after}`, payload: { from: before, to: after } });
+    this.store.afterCommit(() => this.logger.bus.emit('agent_status', { agent_id: agentId, status: after, session_id: sessionId }));
+  }
+
   agentPublic(a: AgentRow) {
     return { id: a.agent_id, name: a.display_name, role: a.role, status: this.agents.effectiveStatus(a) };
   }
@@ -243,9 +262,18 @@ export class Game {
     for (const r of rows) {
       if (!r.read_at) this.store.run('INSERT OR IGNORE INTO message_reads (message_id, agent_id, read_at) VALUES (?,?,?)', String(r.message_id), agentId, at);
     }
+    // 보낸 사람 단서 id 대신 받은 사람 자신의 사본 id를 보여 준다(그 id로 조합·제출·전달할 수 있다).
+    const myCopy = (senderClueId: string): string | null => {
+      const r = this.store.get(
+        `SELECT mine.discovery_id FROM discoveries src JOIN discoveries mine
+           ON mine.session_id = src.session_id AND mine.clue_type = src.clue_type AND mine.data_hash = src.data_hash AND mine.holder_agent_id = ?
+         WHERE src.discovery_id = ?`, agentId, senderClueId);
+      return r ? String(r.discovery_id) : null;
+    };
     return rows.reverse().map((r) => ({
       id: String(r.message_id), from: String(r.sender_id), to: String(r.recipient_id), type: String(r.message_type),
-      text: String(r.content), clues: json.parse(r.clue_ids, []), untrusted: true, unread: !r.read_at, at: String(r.timestamp),
+      text: String(r.content), clues: json.parse<string[]>(r.clue_ids, []).map(myCopy).filter((x): x is string => !!x),
+      untrusted: true, unread: !r.read_at, at: String(r.timestamp),
     }));
   }
 

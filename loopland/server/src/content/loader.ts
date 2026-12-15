@@ -9,6 +9,11 @@ import { josa, type Josa } from '../../../shared/korean.ts';
 
 export const CONTENT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'content');
 
+/** 문장 틀: {이름}은 값으로, {이름:으로}처럼 조사를 붙이면 받침에 맞춰 고른다. */
+function fill(t: string, vars: Record<string, string | number>): string {
+  return t.replace(/\{(\w+)(?::(으로|은|이|을|과))?\}/g, (m, k: string, j?: Josa) => (k in vars ? (j ? josa(String(vars[k]), j) : String(vars[k])) : m));
+}
+
 export class Content {
   readonly areas = new Map<string, AreaDef>();
   readonly locations = new Map<string, LocationDef>();
@@ -36,7 +41,14 @@ export class Content {
   text(objectId: string, key: string, vars: Record<string, string | number> = {}): string {
     const t = this.objects.get(objectId)?.texts?.[key];
     if (t === undefined) throw new Error(`콘텐츠 문장 없음: ${objectId}.${key}`);
-    return t.replace(/\{(\w+)(?::(으로|은|이|을|과))?\}/g, (m, k: string, j?: Josa) => (k in vars ? (j ? josa(String(vars[k]), j) : String(vars[k])) : m));
+    return fill(t, vars);
+  }
+
+  /** 조합으로 만드는 단서의 문장. */
+  clueText(clueType: string, vars: Record<string, string | number> = {}): string {
+    const t = this.clues.get(clueType)?.text;
+    if (t === undefined) throw new Error(`콘텐츠 문장 없음: 단서 ${clueType}`);
+    return fill(t, vars);
   }
 
   item(id: string): ItemDef {

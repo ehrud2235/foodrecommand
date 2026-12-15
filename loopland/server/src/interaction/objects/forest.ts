@@ -1,5 +1,6 @@
 // 유리숲 오브젝트. 빛의 위상(D-17), 거울 배열, 수문, 물길. M01 변형(막힌 원인)은 세션 variant.cause.
 import type { LightPhase } from '../../../../shared/types.ts';
+import { M04_CAUSES, M04_EVENTS, M04_WRECK_TRACE, m04 } from '../../mission/mechanics/m04.ts';
 import { GameError } from '../../../../shared/errors.ts';
 import { WorldEngine } from '../../world/world.ts';
 import { DIR_NAME, PHASE_NAME, notMet, type Ctx } from '../kit.ts';
@@ -68,19 +69,48 @@ registerObject('sun_prism', {
 });
 
 registerObject('wayfinder_post', {
-  texts: ['inspect'],
+  texts: ['inspect', ...M04_CAUSES.map((c) => `carving_${c}`)],
   inspect(ctx) {
     ctx.out.summary = ctx.t('wayfinder_post', 'inspect');
     if (ctx.missionId === 'm01') {
       ctx.discover('route_sketch', ctx.out.summary, { path: ['forest.spring', 'forest.sluice', 'forest.channel', 'forest.landing'] }, 'wayfinder_post');
     }
+    if (ctx.missionId === 'm04') {
+      const carving = ctx.t('wayfinder_post', `carving_${m04(ctx).cause}`);
+      ctx.out.summary = `${ctx.out.summary} ${carving}`;
+      ctx.discover('carving_note', carving, {}, 'wayfinder_post');
+    }
   },
 });
 
 registerObject('bridge_debris', {
-  texts: ['inspect'],
+  texts: ['inspect', ...M04_CAUSES.map((c) => `wreck_${c}`)],
   inspect(ctx) {
-    ctx.out.summary = ctx.t('bridge_debris', 'inspect');
+    if (ctx.missionId !== 'm04') {
+      ctx.out.summary = ctx.t('bridge_debris', 'inspect');
+      return;
+    }
+    const cause = m04(ctx).cause;
+    ctx.out.summary = ctx.t('bridge_debris', `wreck_${cause}`);
+    ctx.out.details.trace = M04_WRECK_TRACE[cause];
+    ctx.discover('wreck_mark', ctx.out.summary, { trace: M04_WRECK_TRACE[cause] }, 'bridge_debris');
+  },
+});
+
+registerObject('bridge_memorial', {
+  texts: ['inspect', ...M04_EVENTS.map((e) => `event_${e}`), ...M04_CAUSES.map((c) => `cause_${c}`)],
+  inspect(ctx, obj) {
+    const m = ctx.global.memorial as { timeline: { event: string; time: string }[]; cause: string; names: string[] } | null | undefined;
+    if (!m) {
+      ctx.out.summary = obj.description;
+      return;
+    }
+    ctx.out.summary = ctx.t('bridge_memorial', 'inspect', {
+      timeline: m.timeline.map((e) => `${e.time} ${ctx.t('bridge_memorial', `event_${e.event}`)}`).join(' → '),
+      cause: ctx.t('bridge_memorial', `cause_${m.cause}`),
+      names: m.names.join(', '),
+    });
+    ctx.out.details.memorial = m;
   },
 });
 

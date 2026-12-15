@@ -1,4 +1,4 @@
-// /api/agent/* : 외부 에이전트가 쓰는 API. 행동(POST)은 Phase 2에서 붙는다.
+// /api/agent/* : 외부 에이전트가 쓰는 API.
 import { Router, type Request, type Response } from 'express';
 import { GameError } from '../../../shared/errors.ts';
 import type { Game, WriteResult } from '../game.ts';
@@ -8,6 +8,7 @@ import { agentAuth } from './auth.ts';
 import { errorBody, meta, sendOk } from './respond.ts';
 import { idempotencyKey, lookup, requestHash, save } from './idempotency.ts';
 import { submit } from '../evaluation/submit.ts';
+import { sendMessage } from '../interaction/message.ts';
 
 function intParam(req: Request, name: string, def: number | undefined, min: number, max: number): number | undefined {
   const raw = req.query[name];
@@ -80,6 +81,7 @@ export function agentRouter(game: Game, limiter: RateLimiter): Router {
   };
 
   r.post('/action', write('action', (id, body) => game.act(id, body)));
+  r.post('/message', write('message', (id, body) => sendMessage(game, id, body)));
   r.post('/submit', write('submit', (id, body) => submit(game, id, body)));
 
   return r;

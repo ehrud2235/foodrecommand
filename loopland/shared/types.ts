@@ -104,6 +104,8 @@ export interface ClueDef {
   title: string;
   description: string;
   missions: string[];
+  /** 조합으로 만들어지는 단서의 문장 틀 */
+  text?: string;
 }
 
 /** 조건식. 모든 키를 만족해야 참. */

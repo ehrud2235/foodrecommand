@@ -12,6 +12,7 @@ import { RateLimiter } from './gateway/rateLimit.ts';
 import { errorHandler } from './gateway/respond.ts';
 import { setupOperatorKey, type OperatorKeyCheck } from './ops/operatorKey.ts';
 import { opsRouter } from './ops/router.ts';
+import { attachRealtime, type Realtime } from './realtime/opsChannel.ts';
 
 export interface ServerOptions {
   dbPath: string;
@@ -29,6 +30,7 @@ export interface Running {
   store: Store;
   operator: OperatorKeyCheck;
   http: Server;
+  realtime: Realtime;
   url: string;
   close(): Promise<void>;
 }
@@ -60,6 +62,7 @@ export async function createServer(opts: ServerOptions): Promise<Running> {
   const operator = store.tx(() => setupOperatorKey(store, opts.operatorKey, now));
   const app = buildApp(game, operator, opts);
   const http = createHttp(app);
+  const realtime = attachRealtime(http, game, operator);
   await new Promise<void>((ok, fail) => {
     http.once('error', fail);
     http.listen(opts.port ?? 0, opts.host ?? '127.0.0.1', () => ok());
@@ -67,9 +70,10 @@ export async function createServer(opts: ServerOptions): Promise<Running> {
   const addr = http.address() as AddressInfo;
   const host = addr.family === 'IPv6' ? `[${addr.address}]` : addr.address;
   return {
-    game, store, operator, http,
+    game, store, operator, http, realtime,
     url: `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${addr.port}`,
     close: () => new Promise<void>((ok) => {
+      void realtime.close();
       http.closeAllConnections?.();
       http.close(() => { store.close(); ok(); });
     }),

@@ -46,6 +46,16 @@ export interface SubmissionInput {
   submitterId: string;
   /** 제출 답에 적힌 단서 id → 유형 */
   evidenceTypes: Map<string, string>;
+  /** 제출 답에 적힌 단서 id → 처음 발견한 에이전트 */
+  evidenceOrigins: Map<string, string>;
+}
+
+/** 통과 뒤 전역 상태를 고칠 때 넘기는 값 */
+export interface PassContext {
+  global: GlobalState;
+  sessionId: string;
+  at: string;
+  participantNames: string[];
 }
 
 export interface Mechanic {
@@ -54,6 +64,10 @@ export interface Mechanic {
   stagesMet(v: MissionView): Set<string>;
   /** 목표·증거·원인 등 미션 고유 항목. 자원·교환 항목은 공통 코드가 붙인다. */
   evaluate(v: MissionView, s: SubmissionInput): Criterion[];
+  /** 통과했을 때 남길 결과물. 없으면 공통 탐험 기록(expedition_record). */
+  artifact?(v: MissionView, s: SubmissionInput): { kind: string; title: string; content: Record<string, unknown> };
+  /** 통과했을 때 전역 상태에 더할 것(전역 플래그와 연대기는 공통 코드가 처음 한 번만 붙인다). */
+  afterPass?(v: MissionView, s: SubmissionInput, ctx: PassContext): void;
 }
 
 const registry = new Map<string, Mechanic>();

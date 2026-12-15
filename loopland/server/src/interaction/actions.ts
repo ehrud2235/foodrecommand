@@ -2,10 +2,13 @@
 import type { ActionName, ObjectAction, ObjectDef } from '../../../shared/types.ts';
 import { GameError } from '../../../shared/errors.ts';
 import { check } from '../../../shared/validate.ts';
-import { newId } from '../data/store.ts';
+import { json, newId } from '../data/store.ts';
+import { clueRecipeFor, type ClueInput } from './clueRecipes.ts';
 import { type Ctx } from './kit.ts';
 import { handlerFor } from './objects/index.ts';
 import './objects/forest.ts';
+import './objects/harbor.ts';
+import './objects/observatory.ts';
 import { josa } from '../../../shared/korean.ts';
 
 export interface ActionBody {
@@ -103,13 +106,9 @@ function use(ctx: Ctx, target: string): void {
 /** 조합: 넣은 재료 묶음이 조합법과 똑같아야 한다. 조합법 → 시설 → 보유량 순서로 검사. */
 function combine(ctx: Ctx): void {
   const inputs = ctx.params.inputs as ({ item: string; quantity?: number } | { clue: string })[];
+  if (inputs.some((i) => 'clue' in i)) return combineClues(ctx, inputs);
   const items = new Map<string, number>();
-  for (const i of inputs) {
-    if ('clue' in i) {
-      const held = ctx.game.store.get('SELECT 1 AS x FROM discoveries WHERE discovery_id = ? AND holder_agent_id = ?', i.clue, ctx.agentId);
-      if (!held) throw new GameError('CLUE_NOT_FOUND', `갖고 있지 않은 단서: ${i.clue}`, 'world 응답의 clues에서 id를 확인하라.', { clue: i.clue });
-      throw new GameError('NO_RECIPE', '그 단서들로 맞춰 볼 수 있는 것이 없다.');
-    }
+  for (const i of inputs as { item: string; quantity?: number }[]) {
     items.set(i.item, (items.get(i.item) ?? 0) + (i.quantity ?? 1));
   }
   const key = (m: Map<string, number>) => [...m.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}x${v}`).join('+');
@@ -134,6 +133,28 @@ function combine(ctx: Ctx): void {
   const out = ctx.content.item(recipe.output.item);
   ctx.out.summary = `${recipe.description} ${out.name} ${recipe.output.quantity}개를 만들었다.`;
   ctx.out.details = { recipe: recipe.id, output: recipe.output };
+}
+
+/** 단서 맞춰 보기: 단서만 넣어야 하고, 단서는 쓰고 나서도 남는다(정보는 닳지 않는다). */
+function combineClues(ctx: Ctx, inputs: ({ item: string } | { clue: string })[]): void {
+  if (inputs.some((i) => !('clue' in i))) {
+    throw new GameError('NO_RECIPE', '단서와 자원은 함께 조합할 수 없다.', '단서끼리 또는 자원끼리 조합하라.');
+  }
+  const ids = [...new Set((inputs as { clue: string }[]).map((i) => i.clue))];
+  const held: ClueInput[] = [];
+  for (const id of ids) {
+    const r = ctx.game.store.get('SELECT clue_type, data FROM discoveries WHERE discovery_id = ? AND session_id = ? AND holder_agent_id = ?', id, ctx.sessionId, ctx.agentId);
+    if (!r) throw new GameError('CLUE_NOT_FOUND', `갖고 있지 않은 단서: ${id}`, 'GET /api/agent/world의 clues에서 내 단서 id를 확인하라.', { clue: id });
+    held.push({ id, type: String(r.clue_type), data: json.parse(r.data, {}) });
+  }
+  const recipe = clueRecipeFor(held.map((c) => c.type));
+  if (!recipe || new Set(held.map((c) => c.type)).size !== held.length) {
+    throw new GameError('NO_RECIPE', '그 단서들로 맞춰 볼 수 있는 것이 없다.', '서로 어긋나거나 이어지는 기록끼리 맞춰 보라.', { clue_types: held.map((c) => c.type) });
+  }
+  const made = recipe.make(ctx, new Map(held.map((c) => [c.type, c])));
+  const ref = ctx.discover(recipe.output, made.text, made.data, null);
+  ctx.out.summary = ref ? made.text : `${made.text} (이미 알고 있는 내용이다)`;
+  ctx.out.details = { clue_recipe: recipe.output, inputs: held.map((c) => ({ id: c.id, type: c.type })) };
 }
 
 /** 가설·해결책 제안: 세션 동료에게 보인다. 검증 장치가 있는 미션은 메커닉이 피드백을 단다(Phase 4, M03). */
