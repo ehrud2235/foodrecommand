@@ -16,9 +16,9 @@
 | R-08 | 정보 교환 | Interaction(메시지), Session | `POST /api/agent/message` | TC-11, EX-08 | 3 | 완료 (Phase 3, CLOUD 테스트): 지정 상대·all·다른 세션 차단, 단서 복사(처음 발견자 유지), untrusted 표시, 중복 요청 방지 |
 | R-09 | 제작 및 조합 | Interaction | COMBINE, CREATE | TC-09, EX-07 | 2, 4 | 완료 (Phase 4, CLOUD 테스트): COMBINE(조합법 7개, 시설 검사, 단서 조합), CREATE(장치: 부품 속성 합, 뼈대, 동력), 시설 조사로 조합법·부품표 확인 |
 | R-10 | 미션 검증 | Evaluation Engine | `POST /api/agent/submit` | TC-12, TC-13 | 2, 4 | 완료 (Phase 4, CLOUD 테스트): 제출 검사·항목별 평가·결과물·세계 변화 — M01~M05 |
-| R-11 | 탐험 기록 (영구) | Event Logger, Data | `GET /api/agent/history`, Archive | TC-14, TC-15 | 1~4 | 일부: 행동·거부·단계·제출 기록, history, 재시작 유지 (Archive 화면은 Phase 5) |
-| R-12 | 관찰 대시보드 (실시간) | Web Dashboard, 실시간 채널 | Socket.IO `/ops`, 화면 A~E | 브라우저 테스트 UX-01~05 | 3, 5 | 일부: 실시간 채널 `/ops`(인증, 이벤트, 세션 방) Phase 3. 화면은 Phase 5 |
-| R-13 | 콘텐츠 관리 | Operator API, Mission/World 콘텐츠 로더 | `/api/ops/content/*`, 화면 F | API 테스트, 브라우저 테스트 | 5 | 대기 |
+| R-11 | 탐험 기록 (영구) | Event Logger, Data | `GET /api/agent/history`, Archive | TC-14, TC-15 | 1~5 | 완료 (Phase 5, CLOUD 테스트): 행동·거부·단계·제출 기록, history, 재시작 유지, 운영자 로그 조회(쪽 나누기·필터), Archive API와 화면 D(평가 항목, 결과물, 처음 발견, 필터 로그, 에이전트별 지표). Windows 재시작 확인은 Phase 6 |
+| R-12 | 관찰 대시보드 (실시간) | Web Dashboard, 실시간 채널 | Socket.IO `/ops`, 화면 A~E | 브라우저 테스트 UX-01~05 | 3, 5 | 완료 (Phase 5, CLOUD 브라우저 테스트 UX-01~05): 화면 A~E(+F), Phaser 지도(세 섬·통로·미니맵·확대·이동·섬 바로가기), 실시간 로그와 지도 이동·말풍선, 로그 클릭 강조, 단계 패널, 세계 변화 표시. 대시보드에서 실행기 시작(D-02)은 Phase 6 |
+| R-13 | 콘텐츠 관리 | Operator API, Mission/World 콘텐츠 로더 | `GET /api/ops/content`, `PATCH /api/ops/missions/:id`, `POST /api/ops/world/reset`, 화면 F | API 테스트, 브라우저 테스트 | 5 | 완료 (Phase 5, CLOUD): 미션 활성화·제목·설명·제한값 수정, 지역·장소·통로·오브젝트·자원 정의 열람, 전역 세계 보기·초기화(D-46), 화면 F. 수정·초기화 규칙은 API 테스트, 화면 F의 끄기·켜기·수정·초기화(거부 이유 표시 포함)와 화면 E 메모는 브라우저 테스트. 미션 편집기는 MVP 밖 |
 
 ## 2. 품질 요구사항 (설계 4-4)
 

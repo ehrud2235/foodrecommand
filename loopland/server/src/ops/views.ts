@@ -82,7 +82,7 @@ export class OpsViews {
       recent: this.recentDiscoveries(10).slice(0, 10).map((d) => ({ ...d, agent_name: this.name(d.agent_id) })),
       missions: this.game.missions.list().map((m) => ({
         id: m.id, title: m.title, structure: m.structure, description: m.description, areas: m.areas, enabled: m.enabled,
-        players: Object.keys(m.slot_configs ?? {}).map(Number).sort(), limits: m.limits,
+        min_agents: m.min_agents, max_agents: m.max_agents, limits: m.limits,
       })),
       chronicle: g.chronicle,
       flags: g.flags,

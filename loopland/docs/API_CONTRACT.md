@@ -212,14 +212,59 @@
 | GET /api/ops/content | 지역, 장소, 오브젝트, 자원, 조합법 정의 열람 |
 | GET /api/ops/sessions · POST /api/ops/sessions | 세션 목록 · 생성 `{ mission_id, seed?, participants: [ { agent_id, role? } ] }` (참가 자리 번호는 배열 순서대로 1부터, 역할을 빼면 미션의 자리 설정이나 explorer·analyst·architect 순) |
 | POST /api/ops/sessions/:id/start · /abort | 시작(ACCEPTED) · 중단(ABORTED) |
-| GET /api/ops/sessions/:id | 세션 상세(세계 상태, 참가자, 단계, 오브젝트 상태) |
-| GET /api/ops/sessions/:id/events?after= | 행동 로그 |
+| GET /api/ops/sessions/:id | 세션 상세(세계 상태, 참가자, 단계, 오브젝트 상태, 결과물 `artifacts`, 처음 발견 `discoveries`) |
+| GET /api/ops/sessions/:id/events | 행동 로그(쪽 나누기·필터, 아래) |
 | GET /api/ops/world · POST /api/ops/world/reset | 전역 세계 상태 · 초기화 |
 | GET /api/ops/archive · GET /api/ops/gallery · PATCH /api/ops/gallery/:id | 기록 · 결과물 · 운영자 메모 |
 | POST /api/ops/runs · DELETE /api/ops/runs/:id | 실행기 시작 · 중지 (D-02) |
 | GET /api/ops/metrics?session= | 9-5 관찰 지표(행동 다양성, 미탐험 비율, 공유 빈도, 거부 비율 등) |
 
-Phase 1에서 구현한 것: agents(목록·등록·상세·토큰 재발급·비활성화), sessions(목록·생성·상세·시작·중단 `{ reason? }`), missions(목록·수정), world(조회). 나머지는 Phase 2~6.
+구현 상태: Phase 1에서 agents(목록·등록·상세·토큰 재발급·비활성화), sessions(목록·생성·상세·시작·중단 `{ reason? }`), missions(목록·수정), world(조회). Phase 5에서 overview, content, sessions/:id/events, archive, gallery(목록·메모), metrics, world/reset. runs(실행기 시작·중지)는 Phase 6.
+
+모든 운영자 API는 `Authorization: Bearer <운영자 키>` 헤더로만 인증한다(쿼리 문자열의 키는 받지 않음). 쿼리와 본문은 JSON Schema(`shared/schemas/api/ops.*`)로 검사하고, 틀리면 400 `VALIDATION_FAILED`.
+
+### GET /api/ops/overview (화면 A)
+
+`{ stats: { active_sessions, connected_agents, completed_missions, discoveries_today }, sessions: [...], recent: [...], missions: [...], chronicle, flags }`
+- `active_sessions`: ACCEPTED·IN_PROGRESS·SUBMITTED 세션 수. `connected_agents`: 비활성화되지 않았고 상태가 DISCONNECTED가 아닌 에이전트 수. `discoveries_today`: 서버 시간 자정 이후의 단서 처음 발견 + 결과물 + 세계 변화 수(D-47).
+- `sessions`: 끝나지 않은 세션과 참가자(이름·역할·상태·위치), 단계 진행 `{ done, total }`.
+- `recent`: 최근 단서 처음 발견·결과물·세계 변화 10건(`kind`: clue·artifact·world_change, `id`, `title`, `detail`, `at`, `session_id`, `agent_id`, `agent_name`).
+- `missions`: `{ id, title, structure, description, areas, enabled, min_agents, max_agents, limits }`.
+
+### GET /api/ops/content (화면 B·F)
+
+`{ hash, areas, locations, routes, objects, items, recipes, clues }`. 지도 좌표(지역 `center`, 장소 `x`·`y`), 통로 조건, 오브젝트의 보이는 조건과 결과 문장 틀을 그대로 준다. 정답·시드 값은 콘텐츠 파일에 없으므로 여기에도 없다.
+
+### GET /api/ops/sessions/:id/events
+
+쿼리(모두 선택, 문자열): `after`(이벤트 id, 그 뒤를 오래된 순), `before`(그 앞을 최신 쪽부터), 둘 다 없으면 가장 최근 것. `after`와 `before`를 함께 주면 400. `limit` 1~1000(기본 200). 필터: `agent`(agt_...), `action`(MOVE 등), `type`(history의 type 값), `target`, `ok`(`true`·`false`).
+
+`{ events: [ { ...history 필드, payload, agent_id, agent_name } ], more: true, direction: "before" }`. `events`는 항상 오래된 순. `more`는 같은 방향으로 더 있는지.
+
+### GET /api/ops/archive (화면 D)
+
+`{ sessions: [ { session_id, mission_id, mission_title, seed, state, abort_reason, created_at, started_at, ended_at, participants, stages, submissions_used, passed, actions, rejected, artifacts } ] }` — COMPLETED·ABORTED 세션만 최신순. `rejected`는 거부된 요청 수(제출 반려 `SUBMISSION_REJECTED`는 뺌). 상세는 `GET /api/ops/sessions/:id`와 events를 함께 쓴다.
+
+### GET /api/ops/gallery · PATCH /api/ops/gallery/:id (화면 E)
+
+목록 쿼리: `kind`(expedition_record, reconstruction, device), `session`. 응답 `{ artifacts: [ { artifact_id, session_id, mission_id, mission_title, seed, kind, title, content, evaluation, passed, creators: [ { agent_id, name } ], operator_note, created_at } ] }`. `passed`는 평가가 없으면 null(통과 전 장치).
+
+메모: 본문 `{ "operator_note": "..." }`(1000자 이하, 빈 문자열은 지움). 없는 결과물이면 404 `NOT_FOUND`. 운영자 로그에는 메모 길이만 남긴다.
+
+### GET /api/ops/metrics?session= (설계 9-5)
+
+`session`을 주면 그 세션만, 없으면 최근 500개. `{ sessions: [...], totals: {...} }`
+- 세션마다: `requests { total, rejected, reject_rate }`(행동·메시지·제출 요청, 거부는 제출 반려 제외), `actions { accepted, kinds_used, kinds_available, distribution }`, `exploration { locations, visited, unvisited_ratio, unvisited }`(미션 지역의 장소 중 시작 장소와 받아들여진 행동 뒤 위치로 가 본 곳), `sharing { messages, clues_shared, per_agent }`, `collaboration { multi_agent, completed }`, `artifacts { total, passed, validity }`, `submissions { used, max }`, `agents[]`(에이전트별 행동·종류·거부·메시지·방문 장소 수와 provider, role).
+- `totals`: 세션 수, 끝난 세션, 완료율, 여럿 참가한 세션의 완료 수, 요청·거부·거부율, 메시지·공유 단서, 결과물·통과 수.
+- 비율은 소수 셋째 자리까지, 분모가 0이면 null. 감정·재미가 아니라 관찰 가능한 행동만 센다. 종합 점수나 순위는 없다.
+
+### POST /api/ops/world/reset (화면 F)
+
+본문 `{ "confirm": "RESET" }`이 없으면 400. 진행 중(ACCEPTED·IN_PROGRESS·SUBMITTED) 세션이 있으면 409 `SESSION_STATE`와 `details.sessions`(먼저 중단하거나 끝내야 함, D-46). 성공하면 전역 플래그·연대기·전역 상태(별자리·장치·명판)를 처음으로 되돌리고 `{ global, cleared_flags }`. 운영자 로그와 `world_change` 이벤트(target `reset`)를 남긴다. 세션 기록·결과물·에이전트는 지우지 않는다.
+
+### 대시보드 정적 파일
+
+`npm run build:web`으로 만든 `web/dist`가 있으면 서버가 `/`에서 대시보드를 내보낸다(D-49). 빌드가 없으면 `/`는 빌드 방법을 알려 주는 글만 준다. 페이지 응답 헤더: `Content-Security-Policy`(스크립트는 같은 출처만, 인라인 스크립트 없음, 연결은 같은 출처와 ws·wss), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`.
 
 Socket.IO 네임스페이스 `/ops`(Phase 3 구현, D-35). 연결: `io("<서버>/ops", { auth: { token: <운영자 키> } })`. 키가 없거나 틀리면(에이전트 토큰 포함) 연결 오류 `UNAUTHORIZED`.
 

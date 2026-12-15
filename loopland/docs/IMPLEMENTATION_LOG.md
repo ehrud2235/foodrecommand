@@ -2,10 +2,10 @@
 
 ## 현재 상태 (다음 세션은 여기부터 읽는다)
 
-- 진행 Phase: **Phase 5 관찰 대시보드 — 진행 중**. 5-1 운영자 API 나머지는 커밋됨("LOOPLAND Phase 5: operator API for the dashboard").
-- 다음 할 일: 5-2 `web/`(Vite + React, 픽셀 아트 디자인 시스템, 화면 A·C·D·E·F), 5-3 Phaser 월드 관찰기(화면 B: 세 섬, 확대·이동·미니맵, 로그와 지도 연결, 말풍선, 세계 변화 표시), 5-4 UX-01~05 Playwright 테스트와 문서(API_CONTRACT, DECISIONS, REQUIREMENTS R-11~13, TEST_PLAN, README) 후 커밋 "LOOPLAND Phase 5: operator dashboard and world observer". 다른 에이전트가 쓴 메시지 본문은 화면에서 반드시 이스케이프(D-35). 웹 패키지(react·react-dom 19.3.1, phaser 3.90.0, vite 8.4.3, @vitejs/plugin-react 6.3.1, @types/react 19.3.4, @types/react-dom 19.3.0)는 설치만 됨(package.json 미커밋이면 다시 설치).
-- 막힌 것: 없음.
-- 참고: 원문 설계와 지침은 `docs/source/`에 있다. 진행 순서와 재개 규칙은 IMPLEMENTATION_PLAN.md.
+- 진행 Phase: **Phase 5 관찰 대시보드 — 완료**(커밋 "LOOPLAND Phase 5: operator dashboard and world observer"). 다음은 **Phase 6 안정성과 실행 환경**.
+- 다음 할 일 (IMPLEMENTATION_PLAN Phase 6): 6-1 예외·복구 보강(EX-10 연결 끊김·서버 재시작 뒤 실행기 이어 가기, 부하 에이전트 10개 동시, EX-13 깨진 JSON), 6-2 LLM 실행기 공급자(anthropic, openai: 키는 환경변수로만, 키가 없으면 스크립트 결과만 기록), 6-3 대시보드에서 실행기 시작·중지(`POST/DELETE /api/ops/runs`, D-02), 6-4 Windows 실행 파일(`windows-start.bat`: 설치·빌드·실행)과 Dockerfile(데몬을 켤 수 있으면 빌드·실행 확인, 아니면 미검증으로 기록), README. 마지막에 커밋 "LOOPLAND Phase 6: resilience, Windows and Docker, LLM runner".
+- 막힌 것: 없음. LLM 실행은 API 키가 있어야 한다(사용자에게 요청할 때는 채팅에 붙여 넣게 하지 않는다).
+- 참고: 원문 설계와 지침은 `docs/source/`에 있다. 진행 순서와 재개 규칙은 IMPLEMENTATION_PLAN.md. 대시보드는 `npm run build:web` 뒤 `npm start`, 브라우저 테스트는 `npm run test:e2e`(CLOUD는 Playwright 1.63.0이 미리 있음).
 
 ## Phase 기록
 
@@ -192,3 +192,44 @@ Phase 4 정리
 - 목표(IMPLEMENTATION_PLAN): M02·M03·M05와 항구·관측소 상호작용, 조합·제작, 발견 기록, 변형 조건, 세계 변화 → 모두 구현하고 CLOUD에서 테스트·실서버 실행으로 확인.
 - 설계와 다르게 한 것·새로 정한 것: D-36~D-45. 원문 설계(docs/source)를 바꾼 것은 없다.
 - 남은 문제(최종 보고에 넣음): 케이블 리프트·별계단 통로는 지금 미션 구성에서 건너는 미션이 없다(PATH_BLOCKED는 HTTP로 닿지 않고 단위 테스트로만 확인). 스크립트 기준선은 여럿이 배정되면 자리 1만 푼다(M04 제외). 장치·설계 기록의 질은 자동 판정하지 않는다.
+
+### Phase 5. 관찰 대시보드 (2026-12-15)
+
+목표: 운영자가 브라우저에서 세계·에이전트·미션 진행을 실시간으로 보고(화면 A~E), 콘텐츠를 관리한다(화면 F). → 달성.
+
+5-1 운영자 API (커밋 "LOOPLAND Phase 5: operator API for the dashboard")
+- server: `ops/views.ts`(개요, 콘텐츠, 로그 쪽 나누기·필터, 세션 결과물·처음 발견, 기록, 갤러리·메모, 9-5 지표, 세계 초기화), `ops/router.ts`에 overview·content·archive·gallery·metrics·events·world/reset, 세션 상세에 결과물·처음 발견, `app.ts`에 대시보드 정적 파일과 보안 헤더.
+- shared: 스키마 5종(ops.events.query, ops.gallery.query, ops.gallery.patch, ops.metrics.query, ops.world.reset).
+- test: `api/phase5.test.ts` 11개.
+
+5-2~5-4 대시보드 (이번 커밋)
+- web: Vite + React 19 + Phaser 3.90(`web/`). 디자인 시스템(`ui/theme.css`: 홈을 판 픽셀 패널, 버튼, 배지, 표; `ui/pixelfont.ts`: 5×7 픽셀 글꼴; `ui/kit.tsx`: 공통 부품), 그림(`art/`: 팔레트, 12×12 스프라이트 34개 = 오브젝트 30·장치·역할 3). 화면 A 대시보드(+탐험 만들기), B 세계 관찰, C 에이전트, D 미션 기록, E 발견 갤러리, F 콘텐츠, 로그인.
+- 화면 B: `observer/mapArt.ts`(세 섬·바위 밑면·지역별 바닥·길·장소 타일·통로를 1/3 해상도로 그림), `observer/WorldScene.ts`(Phaser 장면: 확대·이동·미니맵, 오브젝트, 에이전트 스프라이트와 이동, 강조, 말풍선, 따라가기, 세계 변화 표시), `observer/ObserverMap.tsx`, `pages/Observer.tsx`(세션 방 구독, 실시간 로그, 단계, 빛의 위상, 오브젝트 패널, 이전 기록).
+- server: overview 미션에 `min_agents`·`max_agents`.
+- test: `e2e/ux.test.ts` 7개(UX-01~05, 화면 A·C·D·E·F, R-13 화면 F·E 버튼 흐름).
+- package.json: react·react-dom 19.3.1, phaser 3.90.0, vite 8.4.3, @vitejs/plugin-react 6.3.1, @types/react 19.3.4, @types/react-dom 19.3.0. 스크립트 `dev:web`, `build:web`, `test:e2e`, `test:all`, `typecheck`가 화면 코드도 검사.
+
+테스트 결과 (환경: CLOUD, Node 22.23.5, Playwright 1.63.0 + 헤드리스 Chromium)
+- `npm run typecheck`: 오류 0(서버·화면).
+- `npm test`: 151개 중 151개 통과(phase5 API 11개 포함).
+- `npm run build:web`: 성공(스크립트 약 1.55MB, gzip 428KB. 대부분 Phaser).
+- `npm run test:e2e`: 7개 중 7개 통과. UX-02 행동 → 로그·지도 갱신 33~81ms(네 번 실행).
+- 실행 확인 (CLOUD): node로 서버를 직접 띄움(포트 4398, 임시 DB, 환경변수 운영자 키) → `/`가 대시보드 HTML과 CSP·nosniff·X-Frame-Options 헤더로 200 → 브라우저로 세계 관찰을 연 채 M04 3인 세션(시드 21, 22)을 실행기 프로세스 3개(`npm run runner`와 같은 `runner/src/cli.ts`)로 풂 → 로그 35줄, 단계 4개 완료, COMPLETED, 페이지 오류 0, 로그가 맨 아래를 따라감 → 서버 프로세스 종료 확인.
+- 스크린샷 검토(CLOUD, 개발 중 직접 봄): 대시보드, 세계 관찰(전체·유리숲 확대·3인 진행), 기록 상세, 갤러리, 콘텐츠.
+
+설계와 다르게 한 것·새로 정한 것: D-46(초기화 확인과 진행 중 거부), D-47(오늘 발견 수), D-48(9-5 지표 정의), D-49(대시보드 빌드·배포, 해시 주소, CSP), D-50(운영자 키는 sessionStorage), D-51(에이전트 텍스트는 글자로만), D-52(코드로 그리는 그림과 세계 변화 표시), D-53(브라우저 테스트는 data-* 상태 보고), D-54(e2e는 따로, Playwright는 의존성 밖), D-55(React 타입, overview 인원). 원문 설계를 바꾸는 것은 없다.
+
+고친 문제
+- M01에서 수문만 열었는데 지도에 물이 끝까지 흐름 → 세션 물길 상태로 흐름·일부·없음 구분.
+- 빠르게 이벤트가 오면 로그가 맨 아래를 놓침(코드가 내린 스크롤을 사람이 올린 것으로 착각) → 코드 스크롤 표시를 두고 무시. UX-05가 확인.
+- 세션 고르기 목록의 상태가 늦게 바뀜 → `session_update`로 목록도 갱신.
+- 갤러리 카드에 내부 id(mast_strike, 자원 id)가 그대로 보임 → 콘텐츠의 오브젝트·자원 이름과 문장으로 바꿈.
+- 단계 배지 ON/OFF가 뜻이 흐림 → DONE·NOW·LOCKED. 에이전트 상태·세션 줄이 로그를 가림 → 흐리게.
+
+검증하지 않은 것·남은 것
+- 사용자 Windows PC(USER-WIN)에서 대시보드를 연 결과는 없다(Phase 6 실행 파일과 함께).
+- 대시보드에서 실행기 시작·중지(D-02)는 Phase 6. 지금은 실행기를 명령으로 띄운다.
+- 화면 디자인의 좋고 나쁨은 자동 판정하지 않는다. 스크린샷은 `test-results/ux-*.png`(커밋하지 않음)에 남는다.
+- 에이전트 상태가 세션 완료 직후 다음 요청 전까지 COLLABORATING으로 남을 수 있다(상태는 요청 때 계산, DATA_MODEL 3절). 최종 보고에 넣는다.
+- 케이블 리프트·별계단 통로는 지도에서 불이 켜지는 것까지 보이지만, 지금 미션 구성에서 건너는 미션은 없다(Phase 4 남은 문제 그대로).
+

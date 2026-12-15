@@ -9,25 +9,36 @@
   },
   "scripts": {
     "dev:server": "node --disable-warning=ExperimentalWarning --import tsx --watch server/src/index.ts",
+    "dev:web": "vite --config web/vite.config.ts",
     "start": "node --disable-warning=ExperimentalWarning --import tsx server/src/index.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:web": "vite build --config web/vite.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",
     "test:unit": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec \"test/unit/*.test.ts\"",
     "test:api": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec \"test/api/*.test.ts\"",
     "test:content": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec \"test/content/*.test.ts\"",
     "test": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec \"test/unit/*.test.ts\" \"test/api/*.test.ts\" \"test/content/*.test.ts\"",
+    "test:e2e": "node --disable-warning=ExperimentalWarning --import tsx --test --test-concurrency=1 --test-reporter=spec \"test/e2e/*.test.ts\"",
+    "test:all": "npm run build:web && npm test && npm run test:e2e",
     "runner": "node --disable-warning=ExperimentalWarning --import tsx runner/src/cli.ts"
   },
   "dependencies": {
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "express": "5.3.0",
+    "phaser": "3.90.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "socket.io": "4.8.4"
   },
   "devDependencies": {
     "@types/express": "5.0.6",
     "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "socket.io-client": "4.8.4",
     "tsx": "4.23.16",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite": "8.4.3"
   }
 }

@@ -30,7 +30,7 @@
 
 | 모듈 | 폴더 | 책임 | 의존해도 되는 것 |
 | --- | --- | --- | --- |
-| A. Web Dashboard | `web/` | 화면 A~F, 지도 시각화 | Operator API, Socket.IO, `shared/` 타입 |
+| A. Web Dashboard | `web/` | 화면 A~F, 지도 시각화 | Operator API, Socket.IO `/ops`. 응답 모양 타입은 `web/src/types.ts`(서버 코드를 번들에 넣지 않음) |
 | B. Agent Gateway | `server/src/gateway/` | 인증, 요청·응답 스키마, 중복 방지, 빈도 제한, 응답 틀, 오류 변환 | C, F, I, H |
 | C. Session Manager | `server/src/session/` | 세션 생성·시작·중단, 참가 자리와 역할, 에이전트 상태 계산, 재시작 복구 | D, E, H, I |
 | D. World Engine | `server/src/world/` | 장소 그래프, 통로 개폐, 오브젝트 상태, 위상, 전역 세계 플래그 | H, 콘텐츠 |
@@ -96,10 +96,11 @@
 | 화면 | React, React DOM | 19.3.1 | |
 | 번들러 | Vite, @vitejs/plugin-react | 8.4.3 / 6.3.1 | |
 | 지도 | Phaser | 3.90.0 | 설계가 Phaser 3를 지정(최신 4.x는 쓰지 않음) |
-| 테스트 | Node.js Test Runner, Playwright | 내장 / 환경 제공 | API 통합 테스트는 실제 HTTP 서버를 띄워서 |
+| 화면 타입 | @types/react, @types/react-dom | 19.3.4 / 19.3.0 | 개발 의존성. `npm run typecheck`가 `web/tsconfig.json`도 검사 |
+| 테스트 | Node.js Test Runner, Playwright | 내장 / 환경 제공(CLOUD 1.63.0) | API 통합 테스트는 실제 HTTP 서버를 띄워서. Playwright는 의존성에 넣지 않음(D-54) |
 | 배포 | 로컬 우선, Dockerfile, Windows 실행 파일 | | Docker 데몬은 현재 개발 환경에서 꺼져 있음(검증은 Phase 6) |
 
-## 8. 폴더 구조 (계획)
+## 8. 폴더 구조
 
 ```text
 loopland/
@@ -108,10 +109,12 @@ loopland/
 ├─ server/src/         gateway, ops, session, world, mission(+mechanics), interaction,
 │                      evaluation, data, log, realtime, content(로더), index.ts
 ├─ runner/src/         cli, client, loop, providers/(scripted, anthropic, openai)
-├─ web/                index.html, src/(pages, observer(Phaser), art, api, socket)
-├─ test/               unit/, api/, multi/, content/, e2e/
+├─ web/                index.html, vite.config.ts, tsconfig.json,
+│                      src/(pages: 화면 A·C·D·E·F, observer: Phaser 지도(화면 B),
+│                      art: 팔레트·스프라이트, ui: 디자인 시스템, api·live: 서버 연결)
+├─ test/               unit/, api/, content/, e2e/(브라우저)
 ├─ docs/               이 문서들, source/(원문)
-├─ package.json, tsconfig*.json, vite.config.ts
+├─ package.json, tsconfig.json
 └─ README.md, Dockerfile, windows-start.bat (Phase 6)
 ```
 
