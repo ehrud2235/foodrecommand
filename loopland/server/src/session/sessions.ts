@@ -145,6 +145,10 @@ export class SessionManager {
         const cur = this.world.objectState(sessionId, objectId) ?? {};
         this.world.saveObjectState(sessionId, objectId, { ...cur, ...state });
       }
+      // 시작 키트: 참가자마다 같은 묶음(자원은 주고받지 못하므로 나누어 주지 않는다, D-13)
+      for (const p of input.participants) {
+        for (const k of setup.inventory ?? []) this.world.giveStart(sessionId, p.agent_id, k.item, k.quantity);
+      }
       this.logger.log({ type: 'session', session_id: sessionId, ok: true, action: 'CREATE', summary: `세션 생성: ${def.title} (시드 ${seed}, ${n}명)`, payload: { mission_id: def.id, seed, participants: ids } });
       return this.get(sessionId);
     });

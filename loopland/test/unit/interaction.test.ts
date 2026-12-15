@@ -18,13 +18,8 @@ test('오브젝트 처리기가 쓰는 문장 키가 콘텐츠에 모두 있고,
     if (obj.actions.includes('COLLECT')) assert.ok(h.collect, `${id}: COLLECT가 있는데 처리기가 없다`);
     if (obj.actions.includes('PROPOSE')) assert.ok(h.propose, `${id}: PROPOSE 대상인데 처리기가 없다`);
   }
-  // 세 섬 오브젝트는 모두 처리기가 있다 (M05 설치 현장은 Phase 4 다음 단계)
-  const later = new Set(['ferry_winch', 'bilge_pump', 'lighthouse_lamp']);
-  for (const o of content.objects.values()) {
-    if (!later.has(o.id)) {
-      assert.ok(allHandlers().has(o.id), `오브젝트 ${o.id} 처리기 없음`);
-    }
-  }
+  // 세 섬 오브젝트는 모두 처리기가 있다
+  for (const o of content.objects.values()) assert.ok(allHandlers().has(o.id), `오브젝트 ${o.id} 처리기 없음`);
 });
 
 test('문장 틀: 값 바꾸기와 조사 고르기', () => {

@@ -2,7 +2,7 @@
 import type { Condition, LightPhase, LocationDef, ObjectDef } from '../../../shared/types.ts';
 import { LIGHT_PHASES } from '../../../shared/types.ts';
 import { GameError } from '../../../shared/errors.ts';
-import { json, type Store } from '../data/store.ts';
+import { json, newId, type Store } from '../data/store.ts';
 import type { Content } from '../content/loader.ts';
 import { josa } from '../../../shared/korean.ts';
 
@@ -12,6 +12,8 @@ export interface GlobalState {
   memorial?: Record<string, unknown> | null;
   /** M03 통과 기록(별자리 명판이 이전 발견으로 보여 줌) */
   constellations?: { session_id: string; at: string; shape: string; name: string; stars: [number, number][]; names: string[] }[];
+  /** M05에서 통과한 장치(현장별로 가장 최근 것을 보여 준다) */
+  devices?: { site: string; artifact_id: string; name: string; session_id: string; at: string; names: string[]; stats: Record<string, number | boolean> }[];
 }
 
 export interface SessionWorld {
@@ -32,6 +34,13 @@ export interface Exit {
 
 export class WorldEngine {
   constructor(private store: Store, private content: Content, private now: () => Date) {}
+
+  /** 세션 시작 자원을 참가자에게 준다(콘텐츠에 있는 자원만). */
+  giveStart(sessionId: string, agentId: string, item: string, quantity: number): void {
+    const def = this.content.item(item);
+    this.store.run('INSERT INTO resources (resource_id, session_id, item, category, quantity, owner_agent_id) VALUES (?,?,?,?,?,?)',
+      newId('res', 5), sessionId, item, def.category, quantity, agentId);
+  }
 
   // ---------- 전역 상태 ----------
   global(): GlobalState {

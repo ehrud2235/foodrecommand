@@ -7,7 +7,7 @@ import type { StageStatus } from './missions.ts';
 
 export function missionViewOf(game: Game, session: SessionRow, def: MissionDef): MissionView {
   const teamClues = new Set(game.store.all<{ clue_type: string }>('SELECT DISTINCT clue_type FROM discoveries WHERE session_id = ?', session.session_id).map((r) => r.clue_type));
-  return { store: game.store, session, def, sw: game.world.session(session.session_id), global: game.world.global(), teamClues };
+  return { store: game.store, session, def, sw: game.world.session(session.session_id), global: game.world.global(), teamClues, content: game.content };
 }
 
 /** 활성 단계의 조건이 맞으면 완료하고 다음 단계를 연다. 바뀐 단계 목록을 돌려준다. extraDone은 판정 밖에서 완료된 단계(보고). */

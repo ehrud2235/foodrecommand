@@ -5,6 +5,7 @@ import { solveM01 } from './m01.ts';
 import { solveM02 } from './m02.ts';
 import { solveM03 } from './m03.ts';
 import { solveM04 } from './m04.ts';
+import { solveM05 } from './m05.ts';
 import type { WaitOptions } from './wait.ts';
 
 export type ScriptedOptions = WaitOptions;
@@ -15,6 +16,7 @@ const SOLVERS: Record<string, (a: ScriptedAgent, o: ScriptedOptions) => Promise<
   m02: (a, o) => solveM02(a, o),
   m03: (a, o) => solveM03(a, o),
   m04: (a, o) => solveM04(a, o),
+  m05: (a, o) => solveM05(a, o),
 };
 
 export interface RunResult {

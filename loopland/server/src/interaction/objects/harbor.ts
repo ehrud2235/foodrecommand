@@ -1,7 +1,10 @@
-// 기계항구 오브젝트 처리기. M02 크레인과 부품, M04 기록(장부, 시계). M05 장치 설치 현장은 Phase 4 후반.
+// 기계항구 오브젝트 처리기. M02 크레인과 부품, M04 기록(장부, 시계), M05 장치 설치 현장(등대 등, 창고 배수구, 연락선 윈치).
 import { GameError } from '../../../../shared/errors.ts';
 import { M02_MODULE, M02_SLOT_NAME, M02_SLOT_OF, M02_SLOTS, m02, type CraneState } from '../../mission/mechanics/m02.ts';
 import { m04 } from '../../mission/mechanics/m04.ts';
+import type { ItemProps } from '../../../../shared/types.ts';
+import { M05_PROBLEM_OF, M05_REQUIRE, PROPS, PROP_NAME, isComponent, m05, requireText, shortText, shortfalls, statsText, type InstalledDevice } from '../../mission/mechanics/m05.ts';
+import { DEVICE_PREFIX, heldDevice, setDevice } from '../create.ts';
 import { notMet, type Ctx } from '../kit.ts';
 import { registerObject } from './index.ts';
 
@@ -70,8 +73,8 @@ registerObject('cargo_crane', {
   },
 });
 
-function badOp(ctx: Ctx, objectId: string, op: string): GameError {
-  return new GameError('CONDITION_NOT_MET', `${ctx.content.objects.get(objectId)!.name}에는 '${op}' 조작이 없다.`, 'INSPECT 결과의 how_to_use를 보라.', { requires: { operation: ['install', 'start'] } });
+function badOp(ctx: Ctx, objectId: string, op: string, ops = ['install', 'start']): GameError {
+  return new GameError('CONDITION_NOT_MET', `${ctx.content.objects.get(objectId)!.name}에는 '${op}' 조작이 없다.`, 'INSPECT 결과의 how_to_use를 보라.', { requires: { operation: ops } });
 }
 
 registerObject('harbor_ledger', {
@@ -135,7 +138,9 @@ registerObject('parts_locker', {
 registerObject('scrap_heap', {
   texts: ['inspect', 'collect', 'empty'],
   inspect(ctx) {
-    ctx.out.summary = ctx.t('scrap_heap', 'inspect', { remaining: Number(ctx.obj('scrap_heap').remaining) });
+    const remaining = Number(ctx.obj('scrap_heap').remaining);
+    ctx.out.summary = ctx.t('scrap_heap', 'inspect', { remaining });
+    ctx.out.details.remaining = remaining;
   },
   collect(ctx, obj, quantity) {
     const n = ctx.collectFrom(obj, 'remaining', 'scrap_metal', quantity);
@@ -150,7 +155,22 @@ function stationInspect(ctx: Ctx, id: string): void {
   ctx.out.summary = ctx.t(id, 'inspect', { recipes: list.join(', ') });
   ctx.out.details.recipes = ctx.content.recipes.filter((r) => r.station === id).map((r) => ({ id: r.id, inputs: r.inputs, output: r.output }));
 }
-registerObject('workbench', { texts: ['inspect'], inspect: (ctx) => stationInspect(ctx, 'workbench') });
+registerObject('workbench', {
+  // inspect·parts는 조사, 나머지는 CREATE(interaction/create.ts)가 쓰는 문장
+  texts: ['inspect', 'parts', 'create_where', 'unknown_item', 'not_component', 'parts_hint', 'no_frame', 'no_frame_hint', 'created'],
+  inspect(ctx) {
+    stationInspect(ctx, 'workbench');
+    if (ctx.missionId !== 'm05') return;
+    // M05: 장치 부품 속성 표와 시설 없이 되는 조합(빛 전지 등)
+    const parts = [...ctx.content.items.values()].filter((i) => isComponent(i.props));
+    const row = (p: ItemProps) => [...PROPS.filter((k) => (p[k] ?? 0) > 0).map((k) => `${PROP_NAME[k]}${p[k]}`), ...(p.frame ? ['뼈대'] : [])].join(' ');
+    const free = ctx.content.recipes.filter((r) => !r.station).map((r) =>
+      `${ctx.content.item(r.output.item).name} = ${r.inputs.map((i) => ctx.content.item(i.item).name).join(' + ')}`);
+    ctx.out.summary += ' ' + ctx.t('workbench', 'parts', { table: parts.map((i) => `${i.name}(${row(i.props!)})`).join(', '), free: free.join(', ') });
+    ctx.out.details.parts = Object.fromEntries(parts.map((i) => [i.id, i.props]));
+    ctx.out.details.free_recipes = ctx.content.recipes.filter((r) => !r.station).map((r) => ({ id: r.id, inputs: r.inputs, output: r.output }));
+  },
+});
 registerObject('furnace', { texts: ['inspect'], inspect: (ctx) => stationInspect(ctx, 'furnace') });
 
 registerObject('cable_lift', {
@@ -162,3 +182,71 @@ registerObject('cable_lift', {
   },
 });
 
+/** M05 장치 설치 현장. 문제 현장이면 요구 조건(site_spec)을 알려 주고, 장치를 설치하면 조사로 시험한다(device_test). */
+const SITE_TEXTS = ['problem', 'quiet', 'report_ok', 'report_fail', 'install', 'replaced', 'not_device', 'not_device_hint', 'locked', 'no_problem', 'legacy'];
+function registerSite(id: string): void {
+  registerObject(id, {
+    texts: SITE_TEXTS,
+    operations: [
+      { operation: 'install', params: { item: '가진 장치(인벤토리의 device:art_...)' }, description: '장치를 이 현장에 설치한다. 먼저 있던 장치는 만든 이에게 돌아간다. 설치한 뒤 조사하면 시험 결과가 나온다' },
+    ],
+    inspect(ctx, obj) {
+      const lines: string[] = [];
+      if (ctx.missionId === 'm05' && m05(ctx).site === id) {
+        const problem = M05_PROBLEM_OF[id];
+        const requires = requireText(problem);
+        lines.push(ctx.t(id, 'problem', { requires }));
+        ctx.discover('site_spec', lines[0], { site: id, requires: M05_REQUIRE[problem], frame: true, power: 'enough' }, id);
+        ctx.out.details.requires = M05_REQUIRE[problem];
+        const dev = ctx.obj<{ installed_device: InstalledDevice | null }>(id).installed_device;
+        if (dev) {
+          const short = shortfalls(problem, dev.stats);
+          const report = short.length
+            ? ctx.t(id, 'report_fail', { name: dev.name, stats: statsText(dev.stats), short: shortText(short) })
+            : ctx.t(id, 'report_ok', { name: dev.name, stats: statsText(dev.stats) });
+          lines.push(report);
+          ctx.setObj(id, { tests: Number(ctx.obj(id).tests ?? 0) + 1 });
+          ctx.out.details.test = { device_id: dev.artifact_id, meets: !short.length, shortfalls: short, stats: dev.stats };
+          ctx.discover('device_test', report, { device_id: dev.artifact_id, site: id, meets: !short.length, shortfalls: short, stats: dev.stats }, id);
+        }
+      } else if (ctx.missionId === 'm05') {
+        lines.push(ctx.t(id, 'quiet'));
+      } else {
+        lines.push(obj.description);
+      }
+      // 앞선 세션이 이 현장에 남긴 장치(전역 세계 변화)
+      const last = (ctx.global.devices ?? []).filter((d) => d.site === id).at(-1);
+      if (last) {
+        lines.push(ctx.t(id, 'legacy', { name: last.name, names: last.names.join(', ') }));
+        ctx.out.details.legacy = { name: last.name, names: last.names, artifact_id: last.artifact_id, at: last.at };
+      }
+      ctx.out.summary = lines.join(' ');
+    },
+    use(ctx, _obj, params) {
+      if (params.operation !== 'install') throw badOp(ctx, id, String(params.operation), ['install']);
+      if (ctx.missionId !== 'm05') throw notMet(ctx.t(id, 'locked'), undefined, { mission: ['m05'] });
+      if (m05(ctx).site !== id) throw notMet(ctx.t(id, 'no_problem'), undefined, { site: m05(ctx).site });
+      const ref = typeof params.item === 'string' ? params.item : '';
+      if (!ref.startsWith(DEVICE_PREFIX) && !ref.startsWith('art_')) {
+        throw new GameError('INVALID_REQUEST', ctx.t(id, 'not_device'), ctx.t(id, 'not_device_hint'), { errors: [{ path: '/params/item', problem: '장치가 아니다' }] });
+      }
+      const dev = heldDevice(ctx, ref);
+      if (!dev) throw new GameError('ITEM_NOT_FOUND', ctx.t(id, 'not_device'), ctx.t(id, 'not_device_hint'), { item: ref });
+      const state = ctx.obj<{ installed_device: InstalledDevice | null; installs?: number }>(id);
+      const prev = state.installed_device;
+      const lines = [ctx.t(id, 'install', { name: dev.name })];
+      if (prev) {
+        // 먼저 있던 장치는 만든(설치한) 에이전트에게 돌아간다. 자원은 에이전트끼리 주고받지 않는다(D-13).
+        setDevice(ctx, prev.owner, prev.artifact_id, 1);
+        if (prev.owner === ctx.agentId) ctx.out.inventory_changes.push({ item: DEVICE_PREFIX + prev.artifact_id, name: prev.name, delta: 1, quantity: 1 });
+        lines.push(ctx.t(id, 'replaced', { old: prev.name }));
+      }
+      setDevice(ctx, ctx.agentId, dev.artifact_id, 0);
+      ctx.out.inventory_changes.push({ item: DEVICE_PREFIX + dev.artifact_id, name: dev.name, delta: -1, quantity: 0 });
+      ctx.setObj(id, { installed_device: { artifact_id: dev.artifact_id, name: dev.name, owner: ctx.agentId, stats: dev.stats }, installs: Number(state.installs ?? 0) + 1 });
+      ctx.out.summary = lines.join(' ');
+      ctx.out.details.installed = { device_id: dev.artifact_id, replaced: prev?.artifact_id ?? null };
+    },
+  });
+}
+for (const id of ['lighthouse_lamp', 'bilge_pump', 'ferry_winch']) registerSite(id);

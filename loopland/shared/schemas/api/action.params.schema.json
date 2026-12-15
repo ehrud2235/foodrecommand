@@ -162,8 +162,8 @@
         },
         "item": {
           "type": "string",
-          "pattern": "^[a-z0-9_]+$",
-          "maxLength": 40
+          "pattern": "^(device:)?[a-z0-9_]+$",
+          "maxLength": 48
         },
         "slot": {
           "type": "string",

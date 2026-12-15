@@ -81,6 +81,14 @@
       ]
     },
     {
+      "id": "device_test",
+      "title": "장치 시험 기록",
+      "description": "현장에 설치한 장치의 성능과 요구 조건 충족 여부",
+      "missions": [
+        "m05"
+      ]
+    },
+    {
       "id": "sky_gap",
       "title": "하늘의 빈자리",
       "description": "별자리가 사라진 하늘의 격자 범위",

@@ -4,6 +4,7 @@ import { GameError } from '../../../shared/errors.ts';
 import { check } from '../../../shared/validate.ts';
 import { json, newId } from '../data/store.ts';
 import { clueRecipeFor, type ClueInput } from './clueRecipes.ts';
+import { create } from './create.ts';
 import { type Ctx } from './kit.ts';
 import { handlerFor } from './objects/index.ts';
 import './objects/forest.ts';
@@ -46,8 +47,7 @@ export function perform(ctx: Ctx, body: ActionBody): void {
     case 'COMBINE': return combine(ctx);
     case 'USE': return use(ctx, body.target!);
     case 'PROPOSE': return propose(ctx, body.target);
-    case 'CREATE':
-      throw new GameError('ACTION_NOT_ALLOWED', '이 미션에서는 아직 장치를 만들 수 없다.');
+    case 'CREATE': return create(ctx);
   }
 }
 

@@ -129,7 +129,7 @@
 | --- | --- | --- |
 | artifact_id | TEXT PK | `art_` |
 | session_id | TEXT FK | |
-| kind | TEXT | report, device, constellation, timeline, crane_restoration |
+| kind | TEXT | expedition_record(M01~M03 통과 기록), reconstruction(M04 재구성), device(M05 장치: 만들 때 생기고 통과하면 평가가 붙음) (D-44) |
 | title | TEXT | |
 | creator_ids | TEXT(JSON) | |
 | content | TEXT(JSON) | 제출 본문, 장치 구성, 평가 |

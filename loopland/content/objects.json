@@ -362,6 +362,19 @@
       "description": "연락선을 끌어당기던 윈치가 있던 자리. 받침대만 남았다.",
       "initial_state": {
         "installed_device": null
+      },
+      "texts": {
+        "problem": "연락선이 부두에 닿지 못하고 떠 있다. 배를 끌어당길 장치가 필요하다. 필요한 성능: {requires}. 뼈대 1개 이상, 동력이 소비보다 같거나 많을 것.",
+        "quiet": "연락선은 부두에 잘 묶여 있다. 지금은 손볼 필요가 없다.",
+        "report_ok": "설치한 {name:을} 시험했다. 성능: {stats}. 현장 요구 조건을 모두 만족한다.",
+        "report_fail": "설치한 {name:을} 시험했다. 성능: {stats}. 모자란 것: {short}.",
+        "install": "{name:을} 설치했다. 조사하면 시험 결과를 볼 수 있다.",
+        "replaced": "먼저 있던 {old:은} 만든 이에게 돌아갔다.",
+        "not_device": "설치할 장치가 없다.",
+        "not_device_hint": "작업대 앞에서 CREATE로 장치를 만든 뒤, 인벤토리의 device:art_... 값을 params.item에 넣어라.",
+        "locked": "지금은 이 현장에 장치를 설치할 일이 없다.",
+        "no_problem": "이 현장에는 지금 고칠 문제가 없다.",
+        "legacy": "받침대에 앞선 탐험대가 남긴 장치 이름표가 붙어 있다: \"{name}, {names} 제작\"."
       }
     },
     {
@@ -426,6 +439,19 @@
       "description": "배수구 아래에서 바닷물이 조금씩 올라온다.",
       "initial_state": {
         "installed_device": null
+      },
+      "texts": {
+        "problem": "창고 바닥으로 바닷물이 차오른다. 물을 퍼내고 틈을 막을 장치가 필요하다. 필요한 성능: {requires}. 뼈대 1개 이상, 동력이 소비보다 같거나 많을 것.",
+        "quiet": "배수구는 말라 있다. 지금은 손볼 필요가 없다.",
+        "report_ok": "설치한 {name:을} 시험했다. 성능: {stats}. 현장 요구 조건을 모두 만족한다.",
+        "report_fail": "설치한 {name:을} 시험했다. 성능: {stats}. 모자란 것: {short}.",
+        "install": "{name:을} 설치했다. 조사하면 시험 결과를 볼 수 있다.",
+        "replaced": "먼저 있던 {old:은} 만든 이에게 돌아갔다.",
+        "not_device": "설치할 장치가 없다.",
+        "not_device_hint": "작업대 앞에서 CREATE로 장치를 만든 뒤, 인벤토리의 device:art_... 값을 params.item에 넣어라.",
+        "locked": "지금은 이 현장에 장치를 설치할 일이 없다.",
+        "no_problem": "이 현장에는 지금 고칠 문제가 없다.",
+        "legacy": "받침대에 앞선 탐험대가 남긴 장치 이름표가 붙어 있다: \"{name}, {names} 제작\"."
       }
     },
     {
@@ -439,7 +465,15 @@
       "summary": "바이스와 공구가 놓인 작업대",
       "description": "기어열, 제어 카드 같은 정밀 조립과 장치 제작을 할 수 있다.",
       "texts": {
-        "inspect": "바이스와 공구가 놓인 작업대. 여기서 할 수 있는 조립: {recipes}."
+        "inspect": "바이스와 공구가 놓인 작업대. 여기서 할 수 있는 조립: {recipes}.",
+        "parts": "장치 부품 속성: {table}. 시설 없이 되는 조합: {free}. 장치는 이 작업대 앞에서 CREATE로 만든다(뼈대 1개 이상, 소비 동력 = (빛 + 펌프 + 견인) ÷ 3 올림).",
+        "create_where": "장치는 작업대 앞에서만 만들 수 있다.",
+        "unknown_item": "'{item}'라는 자원은 없다.",
+        "not_component": "{item}에는 장치 부품이 될 속성이 없다.",
+        "parts_hint": "장치 부품이 되는 자원: {choices}. 작업대를 조사하면 속성 표가 나온다.",
+        "no_frame": "뼈대가 없어 부품을 맞붙일 수 없다.",
+        "no_frame_hint": "뼈대가 되는 부품({frames}) 중 하나 이상을 넣어라.",
+        "created": "{name:을} 만들었다. 성능: {stats}."
       }
     },
     {
@@ -469,6 +503,19 @@
       "description": "등이 꺼진 채 안개 속에 서 있다.",
       "initial_state": {
         "installed_device": null
+      },
+      "texts": {
+        "problem": "짙은 안개 때문에 배들이 부두를 찾지 못한다. 등을 밝힐 장치가 필요하다. 필요한 성능: {requires}. 뼈대 1개 이상, 동력이 소비보다 같거나 많을 것.",
+        "quiet": "등대 등은 그럭저럭 빛나고 있다. 지금은 손볼 필요가 없다.",
+        "report_ok": "설치한 {name:을} 시험했다. 성능: {stats}. 현장 요구 조건을 모두 만족한다.",
+        "report_fail": "설치한 {name:을} 시험했다. 성능: {stats}. 모자란 것: {short}.",
+        "install": "{name:을} 설치했다. 조사하면 시험 결과를 볼 수 있다.",
+        "replaced": "먼저 있던 {old:은} 만든 이에게 돌아갔다.",
+        "not_device": "설치할 장치가 없다.",
+        "not_device_hint": "작업대 앞에서 CREATE로 장치를 만든 뒤, 인벤토리의 device:art_... 값을 params.item에 넣어라.",
+        "locked": "지금은 이 현장에 장치를 설치할 일이 없다.",
+        "no_problem": "이 현장에는 지금 고칠 문제가 없다.",
+        "legacy": "받침대에 앞선 탐험대가 남긴 장치 이름표가 붙어 있다: \"{name}, {names} 제작\"."
       }
     },
     {

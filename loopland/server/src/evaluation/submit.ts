@@ -80,12 +80,19 @@ export function submit(game: Game, agentId: string, raw: unknown): WriteResult {
   }
 
   // 통과: 결과물(미션이 정하지 않으면 탐험 기록), 전역 세계 변화(처음 한 번), 미션별 전역 갱신, 마지막 단계 완료
-  const artifactId = newId('art', 4);
   const art = mech.artifact?.(view, input) ?? {
     kind: 'expedition_record', title: `${def.title} 탐험 기록`, content: { mission_id: def.id, seed: session.seed, answer, submitted_by: agentId },
   };
-  game.store.run(`INSERT INTO artifacts (artifact_id, session_id, kind, title, creator_ids, content, evaluation, created_at) VALUES (?,?,?,?,?,?,?,?)`,
-    artifactId, session.session_id, art.kind, art.title, json.str(parts.map((p) => p.agent_id)), json.str(art.content), json.str(evaluation), at);
+  let artifactId: string;
+  if ('existing' in art) {
+    // 이미 만든 결과물(M05 장치)에 평가를 붙인다. 같은 세션의 결과물만.
+    artifactId = art.existing;
+    game.store.run('UPDATE artifacts SET content = ?, evaluation = ? WHERE artifact_id = ? AND session_id = ?', json.str(art.content), json.str(evaluation), artifactId, session.session_id);
+  } else {
+    artifactId = newId('art', 4);
+    game.store.run(`INSERT INTO artifacts (artifact_id, session_id, kind, title, creator_ids, content, evaluation, created_at) VALUES (?,?,?,?,?,?,?,?)`,
+      artifactId, session.session_id, art.kind, art.title, json.str(parts.map((p) => p.agent_id)), json.str(art.content), json.str(evaluation), at);
+  }
   const worldChanges: string[] = [];
   const g = game.world.global();
   if (!g.flags.includes(def.world_change.flag)) {

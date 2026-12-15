@@ -1,6 +1,6 @@
 # LOOPLAND API 계약
 
-> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: Phase 1에서 공통 규칙, 오류 코드, Agent 조회 API(world·mission·history), Operator 최소 API를 확정했다. Phase 2에서 행동(`POST /action`)과 제출(`POST /submit`)을, Phase 3에서 메시지(`POST /message`)와 실시간 채널(`/ops`)을, Phase 4에서 COLLECT `item`(D-36)과 PROPOSE `target`(D-38)을 확정했다. 스키마 파일은 서버의 `/schemas/api/<이름>.schema.json`에서도 받을 수 있다.
+> 원문: [source/DESIGN.md](source/DESIGN.md) 07장 7-7. 실제 JSON Schema 파일은 `shared/schemas/`에 두고, 이 문서와 다르면 테스트가 실패하도록 한다. 상태: Phase 1에서 공통 규칙, 오류 코드, Agent 조회 API(world·mission·history), Operator 최소 API를 확정했다. Phase 2에서 행동(`POST /action`)과 제출(`POST /submit`)을, Phase 3에서 메시지(`POST /message`)와 실시간 채널(`/ops`)을, Phase 4에서 COLLECT `item`(D-36), PROPOSE `target`(D-38), CREATE(D-41), 장치를 가리키는 USE `item`(D-42)을 확정했다. 스키마 파일은 서버의 `/schemas/api/<이름>.schema.json`에서도 받을 수 있다.
 
 ## 1. 공통 규칙
 
@@ -84,7 +84,8 @@
   "objects": [ { "id": "sluice_gate", "name": "수문", "summary": "닫혀 있다", "actions": ["INSPECT","USE"] },
                { "id": "root_knot", "name": "뿌리 매듭", "summary": "긴 그림자 속에 엉킨 유리 뿌리", "actions": ["INSPECT","USE"] } ],
   "agents_here": [ { "id": "agt_c1d0", "name": "analyst-1", "role": "analyst" } ],
-  "inventory": [ { "item": "amber_resin", "name": "호박 수지", "quantity": 1 } ],
+  "inventory": [ { "item": "amber_resin", "name": "호박 수지", "quantity": 1 },
+                 { "item": "device:art_1a2b3c4d", "category": "device", "quantity": 1, "data": { "artifact_id": "art_1a2b3c4d", "name": "안개 등", "stats": { "light": 7, "weight": 5, "power": 4, "power_need": 3 } } } ],
   "clues": [ { "id": "clu_12", "type": "source_ok", "title": "샘 수위 정상", "from": "self" } ],
   "area_map": { "area": "forest", "locations": [ { "id": "forest.landing", "name": "유리숲 착륙장", "neighbors": ["forest.grove","forest.channel"] } ] } }
 ```
@@ -131,8 +132,8 @@
 | INSPECT | 오브젝트 id 또는 `"here"` | | 조사. 조건에 따라 다른 결과, 단서 획득 |
 | COLLECT | 오브젝트 id | `{ "quantity": 1, "item": "gear" }` | 자원 수집. 수량·조건 제한. `item`은 여러 자원이 나오는 오브젝트(부품 보관함)에서 필수, 다른 곳에서는 선택(D-36) |
 | COMBINE | 없음 | `{ "inputs": [ { "item": "amber_resin", "quantity": 1 }, { "clue": "clu_31" } ] }` | 조합법에 맞으면 결과물(자원 또는 단서) |
-| CREATE | 없음 | `{ "blueprint": "device", "name": "...", "components": [ { "item": "lens", "quantity": 2 } ], "purpose": "...", "principle": "..." }` | 작업대 앞에서 결과물 제작 |
-| USE | 오브젝트 id | 오브젝트별(예: `{ "operation": "rotate" }`, `{ "operation": "set_panel", "panel": 2, "facing": "N" }`, `{ "operation": "install", "item": "glow_cell", "slot": "power" }`, `{ "operation": "apply", "item": "softening_tonic" }`) | 오브젝트 작동 (D-01) |
+| CREATE | 없음 | `{ "blueprint": "device", "name": "...", "components": [ { "item": "lens", "quantity": 2 } ], "purpose": "...", "principle": "..." }` | 작업대 앞(harbor.workshop)에서 장치 제작(M05). 부품 속성의 합이 성능, 뼈대 필수. 결과 `details`: `device_id`(`art_...`), `item`(`device:art_...`), `stats`, `components`. 작업대 조사(M05)에 부품 속성표가 나온다(D-41) |
+| USE | 오브젝트 id | 오브젝트별(예: `{ "operation": "rotate" }`, `{ "operation": "set_panel", "panel": 2, "facing": "N" }`, `{ "operation": "install", "item": "glow_cell", "slot": "power" }`, `{ "operation": "apply", "item": "softening_tonic" }`, `{ "operation": "install", "item": "device:art_1a2b3c4d" }`) | 오브젝트 작동 (D-01). `item`은 자원 id 또는 장치(`device:art_...`, D-42) |
 | PROPOSE | 없음, 또는 검증 장치 오브젝트 id(M03 `star_globe`) | `{ "kind": "hypothesis", "text": "...", "data": { } }` (천구의: `data.stars` = `[[x,y], ...]`, 0~15 정수, 1~12개) | 가설·해결책 제안. 세션 동료에게 보인다. 검증 장치에 넣으면 결과가 `details.feedback`과 제안 기록의 `feedback`에 남는다(D-38). 대상 유무와 상관없이 같은 횟수 |
 
 `params` 형식은 행동마다 `shared/schemas/api/action.params.schema.json`의 `$defs.<행동>`으로 검사한다. INSPECT 결과의 `details.how_to_use`에 그 오브젝트의 USE 조작(`operation`과 params)이 나온다. 정의되지 않은 행동 이름은 400 `UNKNOWN_ACTION`, 미션이 허용하지 않은 행동은 403 `ACTION_NOT_ALLOWED`. 보이지 않는 오브젝트는 404 `OBJECT_NOT_FOUND`(D-27).
