@@ -1,7 +1,8 @@
-node_modules
-data
+# 맨 앞 /는 loopland 바로 아래 폴더만 뜻한다. 붙이지 않으면 server/src/data 같은 소스 폴더까지 빠진다.
+/node_modules
+/data
 *.db
 *.db-*
-test-results
-dist
-build
+/test-results
+/web/dist
+/build
