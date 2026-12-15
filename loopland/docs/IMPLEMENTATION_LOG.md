@@ -2,10 +2,10 @@
 
 ## 현재 상태 (다음 세션은 여기부터 읽는다)
 
-- 진행 Phase: **Phase 6 안정성과 실행 환경 — 완료**(커밋 "LOOPLAND Phase 6: resilience, Windows and Docker, LLM runner"). 다음은 **Phase 7 품질 검증과 마무리**.
-- 다음 할 일 (IMPLEMENTATION_PLAN Phase 7): 전체 테스트(`npm run test:all`), 미션별 콘텐츠 검증, 화면 검토(스크린샷), 다중 에이전트 실행, 사용자 Windows PC 확인 요청(`windows-start.bat` → 대시보드 → 실행기 실행), 실제 LLM 실행(키가 있으면), 문서 최종 갱신, 최종 보고(지침 9장: 구현·미구현, 설계와 달라진 것, 테스트와 환경, 검증하지 못한 것, 폴더 구조, 실행 방법, 다음 단계).
-- 막힌 것: 실제 LLM 실행은 공급자 키가 있어야 한다(채팅에 붙여 넣게 하지 않는다. 환경의 비밀값 설정으로 받는다). Windows 실행은 사용자가 직접 해 봐야 한다.
-- 참고: 원문 설계와 지침은 `docs/source/`에 있다. 진행 순서와 재개 규칙은 IMPLEMENTATION_PLAN.md. 대시보드는 `npm run build:web` 뒤 `npm start`, 브라우저 테스트는 `npm run test:e2e`(CLOUD는 Playwright 1.63.0이 미리 있음). CLOUD에서 Docker를 쓰려면 `dockerd`를 직접 띄워야 하고, 빌드는 TEST_PLAN 7절의 방법(프록시 CA를 믿는 기반 이미지, `--network host`)이 필요하다.
+- 진행 Phase: **Phase 7 품질 검증과 마무리 — 완료**(커밋 "LOOPLAND Phase 7: final verification and report"). MVP 개발 단계는 끝났다. 최종 보고는 [FINAL_REPORT.md](FINAL_REPORT.md).
+- 남은 확인 (사용자 쪽): ① Windows PC에서 `windows-start.bat` → 대시보드 → 실행기 실행(결과를 TEST_PLAN 7절 USER-WIN으로 적는다), ② 실제 LLM 실행(키를 클라우드 환경의 환경변수 `ANTHROPIC_API_KEY`로 넣고 새 세션에서, 또는 사용자 PC에서), ③ Definition of Done 12번(지역·미션 목적이 구분되는지) 사람 확인.
+- 다음 개발 제안: FINAL_REPORT 10절.
+- 참고: 원문 설계와 지침은 `docs/source/`. CLOUD에서 Docker를 쓰려면 `dockerd`를 직접 띄우고 TEST_PLAN 7절의 빌드 방법(프록시 CA를 믿는 기반 이미지, `--network host`)을 쓴다.
 
 ## Phase 기록
 
@@ -279,4 +279,21 @@ Phase 4 정리
 - 공식 `node:22-slim` 그대로 프록시 없는 네트워크에서 Docker 빌드(이 환경에서는 프록시 때문에 확인 불가).
 - 대시보드 실행기는 서버 프로세스의 자식이라 서버가 꺼지면 함께 멈춘다(재시작 뒤 INTERRUPTED로 표시, 다시 "실행"해야 함).
 - 지난 Phase의 남은 문제(케이블 리프트·별계단을 건너는 미션 없음, 에이전트 상태가 완료 직후 COLLABORATING으로 남을 수 있음)는 그대로.
+
+### Phase 7. 품질 검증과 마무리 (2026-12-15)
+
+목표: 전체 테스트, 미션별 콘텐츠 검증, 화면 검토, 다중 에이전트 실행, 실제 환경 확인, 문서 최종 갱신, 최종 보고. → 자동으로 할 수 있는 것은 달성. USER-WIN과 실제 LLM은 미검증.
+
+한 것
+- `npm run test:all`(CLOUD): 빌드 성공, `npm test` 165/165(단위 31, API 103, 콘텐츠 31), 브라우저 8/8(UX-02 39~74ms). 타입 검사 오류 0.
+- 실제 실행(CLOUD): `npm start`로 띄운 서버(임시 DB, 포트 14302)에 브라우저로 로그인 → 에이전트 10명, 다섯 미션 세션(M01·M02 1인, M03·M04 3인, M05 2인, 시드 61~65)을 만들고 화면 B의 "실행" 버튼으로 실행기를 차례로 띄움(모두 동시에 돎) → 다섯 실행 FINISHED, 세션 모두 COMPLETED, 실행마다 0.7~2.0초, 지표: 요청 89, 거부 0, 메시지 4, 공유 단서 7, 결과물 5 모두 통과, 전역 플래그 5개, 브라우저 오류 0. 서버는 SIGINT로 종료.
+- 화면 검토(스크린샷 직접 봄): 대시보드(연대기 5줄, 최근 발견), 세계 관찰 다섯 미션 완료 화면(실행기 패널, 단계 모두 DONE, 지도에 물길·별계단·등대 빛), 에이전트와 실행기 기록, 기록 상세, 갤러리(다섯 종류 카드), 콘텐츠.
+- 실제 LLM: Anthropic 키는 이 클라우드 환경의 네트워크 비밀값으로 저장할 수 없다(환경 설정의 환경변수로만 가능). 키가 없어 실행하지 않았다.
+- 문서: FINAL_REPORT.md(지침 9장), API_CONTRACT 실행 로그 보존 설명을 실제 동작(최근 20개 실행은 끝난 뒤에도 로그 보임)에 맞춤, TEST_PLAN·REQUIREMENTS·README 갱신.
+
+찾은 것
+- 다인 M03·M05에서 스크립트 실행기는 자리 1만 행동한다(자리 2·3은 행동 0). 이미 알려진 기준선의 한계로 최종 보고 7절에 적었다.
+- 갤러리의 장치 설계 문장에 `lighthouse_lamp` 같은 id가 보이는 것은 스크립트 에이전트가 쓴 글이다(화면은 에이전트 글을 그대로 보여 줌).
+
+검증하지 않은 것: USER-WIN, 실제 LLM 공급자, 공식 기반 이미지로 일반 네트워크 Docker 빌드, Definition of Done 12번(사람 관찰).
 

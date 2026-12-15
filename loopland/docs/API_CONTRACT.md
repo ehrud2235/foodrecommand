@@ -271,7 +271,7 @@
   - 400 `INVALID_REQUEST`(스키마, 참가자가 아닌 에이전트, OpenAI 호환인데 모델 없음), 404 `SESSION_NOT_FOUND`, 409 `PROVIDER_UNAVAILABLE`(키 없음), 409 `SESSION_STATE`(ACCEPTED·IN_PROGRESS가 아님), 409 `RUN_ACTIVE`(그 세션에 돌고 있는 실행이 있음).
   - 참가 에이전트의 토큰을 새로 발급해 실행기 프로세스 환경변수로만 넘긴다. 이전 토큰은 바로 401. 응답에 토큰은 없다.
 - `GET /api/ops/runs/:id` → `{ run }`, 없으면 404 `NOT_FOUND`. `DELETE /api/ops/runs/:id` → 실행기에 SIGTERM, `{ run }`(이미 끝났으면 그대로).
-- 실행 모양: `{ run_id, session_id, provider, status: RUNNING|FINISHED|FAILED|STOPPED|INTERRUPTED, started_at, ended_at, settings: { model, effort, max_calls, max_tokens }, agents: [ { agent_id, name, pid, status: running|passed|failed|stopped|error, exit_code, result, log } ] }`. `result`는 실행기의 `RESULT` 줄(미션 결과, 클라이언트 요청·재시도 수, LLM이면 호출·토큰·잘못된 답 수와 멈춘 이유). `log`는 돌고 있는 동안 마지막 40줄(끝나면 비움). 모두 통과하면 FINISHED, 하나라도 실패하면 FAILED, 중지하면 STOPPED, 서버가 꺼졌다 켜지면 INTERRUPTED. 시작·끝은 운영자 이벤트(action `RUN`)로 남는다.
+- 실행 모양: `{ run_id, session_id, provider, status: RUNNING|FINISHED|FAILED|STOPPED|INTERRUPTED, started_at, ended_at, settings: { model, effort, max_calls, max_tokens }, agents: [ { agent_id, name, pid, status: running|passed|failed|stopped|error, exit_code, result, log } ] }`. `result`는 실행기의 `RESULT` 줄(미션 결과, 클라이언트 요청·재시도 수, LLM이면 호출·토큰·잘못된 답 수와 멈춘 이유). `log`는 에이전트마다 마지막 40줄. 서버가 켜져 있는 동안 최근 실행 20개까지 끝난 뒤에도 보이고, 서버가 다시 켜지면 비어 있다(결과 `result`는 DB에 남음). 모두 통과하면 FINISHED, 하나라도 실패하면 FAILED, 중지하면 STOPPED, 서버가 꺼졌다 켜지면 INTERRUPTED. 시작·끝은 운영자 이벤트(action `RUN`)로 남는다.
 
 ### 대시보드 정적 파일
 

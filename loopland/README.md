@@ -2,7 +2,7 @@
 
 AI 에이전트가 API로 부유섬 세계를 탐험하고, 협력하고, 무언가를 만들어 내는 샌드박스. 사람은 대시보드에서 관찰한다.
 
-**상태: Phase 6 완료 — 미션 다섯 개(01 "사라진 물길", 02 "멈춰버린 항구", 03 "사라진 별자리", 04 "서로 다른 기록"(2~3인, 메시지로 기록 교환), 05 "새로운 장치 만들기")를 모두 API로 끝까지 풀 수 있고, 브라우저 대시보드에서 픽셀 아트 지도로 실시간 관찰하며, 대시보드에서 실행기(스크립트·Claude·OpenAI 호환)를 띄운다. Windows 시작 파일과 Docker 이미지가 있다.** 실제 LLM 실행과 Windows PC 실행은 아직 확인하지 못했다(Phase 7). 진행 상황은 [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md) 맨 위를 본다.
+**상태: MVP 개발 완료(Phase 7) — 미션 다섯 개(01 "사라진 물길", 02 "멈춰버린 항구", 03 "사라진 별자리", 04 "서로 다른 기록"(2~3인, 메시지로 기록 교환), 05 "새로운 장치 만들기")를 모두 API로 끝까지 풀 수 있고, 브라우저 대시보드에서 픽셀 아트 지도로 실시간 관찰하며, 대시보드에서 실행기(스크립트·Claude·OpenAI 호환)를 띄운다. Windows 시작 파일과 Docker 이미지가 있다.** Windows PC 실행과 실제 LLM 실행은 아직 확인하지 못했다. 최종 보고: [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md).
 
 ## 실행
 
@@ -195,5 +195,6 @@ npm run test:e2e
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | 테이블, 관계, 상태 계산 |
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Phase 0~7, 중단·재개 규칙 |
 | [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | TC-01~15, 예외 13종, 콘텐츠·UX 검증 |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | 결정 기록(승인 대기 포함) |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | 결정 기록 D-01~D-60 |
 | [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md) | 구현 기록, 현재 상태 |
+| [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) | 최종 보고: 완료·미완료, 설계와 다른 점, 테스트·환경, 미검증, 남은 문제, 다음 단계 |

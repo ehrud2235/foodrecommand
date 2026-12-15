@@ -158,7 +158,7 @@
 ### 추가 테이블 (D-07)
 - `idempotency_keys(agent_id, key, request_hash, response, status_code, created_at)` PK(agent_id, key). 24시간 지나면 정리.
 - `operator_keys(key_hash, created_at)`.
-- `runs(run_id, session_id, agent_ids, provider, status, started_at, ended_at, stats JSON)` 실행기 실행 기록(D-02).
+- `runs(run_id, session_id, agent_ids, provider, status, started_at, ended_at, stats JSON)` 실행기 실행 기록(D-02, D-56). status: RUNNING, FINISHED, FAILED, STOPPED, INTERRUPTED(서버 재시작). stats: 설정(model, effort, max_calls, max_tokens)과 끝난 뒤 에이전트별 결과(상태, 종료 코드, `RESULT` 내용). 토큰은 저장하지 않는다.
 
 ## 2. 관계
 
